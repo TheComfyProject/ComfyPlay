@@ -8,7 +8,7 @@
 <title>DrawTogether</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a84ff'/%3E%3Cpath d='M14 50c8-2 26-20 32-32l4 4C44 34 26 48 18 52l-6 2z' fill='%23fff'/%3E%3Ccircle cx='46' cy='14' r='5' fill='%23ffd60a'/%3E%3C/svg%3E">
 <script>
-/* DrawTogether v1.4-public - single-file, offline-capable build.
+/* DrawTogether v1.4 - single-file, offline-capable build.
    Third-party: PeerJS 1.5.4 (MIT License, Copyright (c) the PeerJS authors), inlined below. */
 /* apply saved theme before first paint (with legacy scrawl.* migration) */
 try{
@@ -239,7 +239,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     </div></div>
   <button class="btn wide" id="bRestore" hidden>Restore pre-room board</button>
   <p class="hint">Your name, settings and offline board are saved in this browser (localStorage). Pinch with two fingers or use the mouse wheel to zoom; two fingers also pan.</p>
-  <div class="ver">DrawTogether v1.4-public</div>
+  <div class="ver">DrawTogether v1.4</div>
 </section>
 
 <!-- online -->
@@ -270,7 +270,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <button class="btn danger wide" id="bLeave">Leave room</button>
     <p class="hint" id="liveHint">If the host leaves, the room closes for everyone.</p>
   </div>
-  <div class="ver">DrawTogether v1.4-public</div>
+  <div class="ver">DrawTogether v1.4</div>
 </section>
 
 <button class="pill" id="pill" hidden><i></i><span id="pillTxt"></span></button>
@@ -1612,7 +1612,7 @@ resize();redraw();
 <!-- comfy-update-check -->
 <script>
 (function () {
-  var CURRENT_VERSION = "1.4-public";
+  var CURRENT_VERSION = "1.4";
   var REPO = "ComfyPlay";
   var FALLBACK_URL = "https://github.com/TheComfyProject/" + REPO + "/releases/latest";
   function showBanner(text, url, subtle) {
