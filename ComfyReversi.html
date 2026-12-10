@@ -527,7 +527,7 @@
         </div>
         <div>
           <h1 class="font-title text-lg sm:text-xl font-black tracking-wider text-slate-100 leading-none">REVERSI</h1>
-          <span class="text-[10px] text-slate-400 font-medium tracking-tight block leading-tight">by TheComfyProject &middot; v1.0-public</span>
+          <span class="text-[10px] text-slate-400 font-medium tracking-tight block leading-tight">by TheComfyProject &middot; v1.1-public</span>
         </div>
       </div>
 
@@ -768,7 +768,7 @@
 
   <!-- Footer -->
   <footer id="app-footer" class="shrink-0 border-t border-slate-800/80 bg-darkCard/40 py-1.5 px-4 text-center text-[11px] text-slate-500">
-    <p>ComfyReversi v1.0-public &copy; 2026 TheComfyProject, he4dman</p>
+    <p>ComfyReversi v1.1-public &copy; 2026 TheComfyProject, he4dman</p>
   </footer>
 
   <!-- Modal: Settings & How to Play Dialog -->
@@ -1138,6 +1138,7 @@
     let declinedInitMatchIds = new Map(); // matchId -> expiry (ignore retries)
     let pendingSyncUntil = 0;          // Window in which SYNC_STATE may be accepted
     let outgoingRoomPassword = '';     // Password entered for the opponent's room
+    let outgoingAuthNonce = '';        // Our AUTH_HELLO nonce (host must prove password knowledge)
     let incomingPromptRetryId = null;
     let packetRateWindows = new Map(); // type -> [timestamps]
 
@@ -2482,6 +2483,7 @@
       pendingInitPromptMatchId = '';
       pendingSyncUntil = 0;
       outgoingRoomPassword = '';
+      outgoingAuthNonce = '';
       packetRateWindows = new Map();
       if (incomingPromptRetryId !== null) {
         clearTimeout(incomingPromptRetryId);
@@ -2552,7 +2554,7 @@
 
     // --- Incoming packet validation & rate limiting (never trust the peer) ---
     const PACKET_TYPES = new Set([
-      'AUTH', 'AUTH_FAIL', 'PING', 'PONG', 'TAB_STATE', 'BUSY_CONFIRMING', 'BUSY_IN_GAME',
+      'AUTH', 'AUTH_HELLO', 'AUTH_CHALLENGE', 'AUTH_FAIL', 'PING', 'PONG', 'TAB_STATE', 'BUSY_CONFIRMING', 'BUSY_IN_GAME',
       'BYE', 'PLAYER_INFO', 'REQUEST_INIT', 'INIT_ACK', 'INIT_GAME', 'MOVE', 'REQUEST_SYNC',
       'SYNC_STATE', 'CHAT', 'REMATCH_REQUEST', 'REMATCH_ASK', 'REMATCH_ACCEPT',
       'REMATCH_DECLINED', 'RESIGN'
@@ -2563,7 +2565,7 @@
       REQUEST_SYNC: [5, 10000], MOVE: [30, 10000], INIT_GAME: [10, 10000],
       REMATCH_REQUEST: [10, 10000], INIT_ACK: [10, 10000], REMATCH_ASK: [3, 30000],
       REMATCH_ACCEPT: [3, 30000], REMATCH_DECLINED: [5, 10000], RESIGN: [3, 10000],
-      BYE: [5, 10000], AUTH: [3, 10000], AUTH_FAIL: [3, 10000],
+      BYE: [5, 10000], AUTH: [3, 10000], AUTH_HELLO: [3, 10000], AUTH_CHALLENGE: [3, 10000], AUTH_FAIL: [3, 10000],
       BUSY_CONFIRMING: [5, 10000], BUSY_IN_GAME: [5, 10000], SYNC_STATE: [5, 10000]
     };
 
@@ -2573,8 +2575,11 @@
       let serialized;
       try { serialized = JSON.stringify(data); } catch (e) { return false; }
       if (!serialized || serialized.length > 8192) return false;
-      for (const key of ['matchId', 'name', 'playerName', 'password']) {
+      for (const key of ['matchId', 'name', 'playerName']) {
         if (data[key] !== undefined && (typeof data[key] !== 'string' || data[key].length > 64)) return false;
+      }
+      for (const key of ['nonce', 'hostNonce', 'guestNonce', 'proof']) {
+        if (data[key] !== undefined && (typeof data[key] !== 'string' || data[key].length > 128)) return false;
       }
       if (data.text !== undefined && (typeof data.text !== 'string' || data.text.length > 1000)) return false;
       return true;
@@ -2596,6 +2601,32 @@
     function readRoomPassword() {
       const el = document.getElementById('room-password');
       return el ? String(el.value || '').slice(0, 64) : '';
+    }
+
+    // Room password is never sent as plain text: the code owner first proves
+    // knowledge of it against the connector's nonce, then the connector
+    // proves knowledge against the owner's nonce (PBKDF2 challenge-response).
+    function randomNonceHex() {
+      const bytes = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+      else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function roomPasswordProof(password, nonce, role) {
+      if (!window.crypto || !crypto.subtle) return null;
+      const key = await crypto.subtle.importKey('raw',
+        new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({
+        name: 'PBKDF2', hash: 'SHA-256', iterations: 60000,
+        salt: new TextEncoder().encode(`ComfyReversi|${nonce}|${role}`)
+      }, key, 256);
+      return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function timingSafeEqualText(a, b) {
+      if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+      return diff === 0;
     }
 
     // Replay a move history from the initial position; returns the resulting
@@ -2756,6 +2787,8 @@
       let promptShown = false;
       const expectedPassword = readRoomPassword();
       let authed = !expectedPassword;
+      let authHostNonce = '';
+      let authChallengeSent = false;
 
       const cleanup = () => {
         clearIncomingChallengeTimeout();
@@ -2788,12 +2821,31 @@
       if (incomingConn.open) notifyBusy();
       else incomingConn.on('open', notifyBusy);
 
-      const bufferListener = (pkt) => {
+      const bufferListener = async (pkt) => {
         if (settled) return;
         if (!isValidPacketShape(pkt)) return;
+        if (pkt.type === 'AUTH_HELLO') {
+          if (!authed && !authChallengeSent && typeof pkt.nonce === 'string' && /^[0-9a-f]{16,64}$/.test(pkt.nonce)) {
+            authChallengeSent = true;
+            authHostNonce = randomNonceHex();
+            const hostProof = await roomPasswordProof(expectedPassword, pkt.nonce, 'host');
+            if (settled || authed) return;
+            if (!hostProof) {
+              rejectWith('AUTH_FAIL', 'Rejected an incoming connection (secure context required for room passwords).', 'Room passwords need a secure context (https or file).');
+              return;
+            }
+            try {
+              if (incomingConn.open) incomingConn.send({ type: 'AUTH_CHALLENGE', hostNonce: authHostNonce, guestNonce: pkt.nonce, proof: hostProof });
+            } catch (e) {}
+          }
+          return;
+        }
         if (pkt.type === 'AUTH') {
           if (!authed) {
-            if (typeof pkt.password === 'string' && pkt.password === expectedPassword) {
+            const expectedProof = authHostNonce
+              ? await roomPasswordProof(expectedPassword, authHostNonce, 'guest') : null;
+            if (settled) return;
+            if (expectedProof && timingSafeEqualText(pkt.proof, expectedProof)) {
               authed = true;
               maybeShowPrompt();
             } else {
@@ -2806,12 +2858,12 @@
       };
       incomingConn.on('data', bufferListener);
 
-      // Password must arrive promptly; overall prompt deadline is 45s.
+      // Password proof must arrive promptly; overall prompt deadline is 45s.
       setTimeout(() => {
         if (!settled && !authed) {
           rejectWith('AUTH_FAIL', 'Rejected an incoming connection (no room password).', null);
         }
-      }, 5000);
+      }, 10000);
       clearIncomingChallengeTimeout();
       incomingChallengeTimeoutId = setTimeout(() => {
         incomingChallengeTimeoutId = null;
@@ -3165,7 +3217,7 @@
         if (gameState.mode !== 'p2p') {
           switchGameMode('p2p', true, true);
         }
-        setupConnection(outgoingConn);
+        setupConnection(outgoingConn, [], true);
       } catch (err) {
         handlePeerError(err, false);
       }
@@ -3246,7 +3298,7 @@
       }
     }
 
-    function setupConnection(connection, bufferedPackets = []) {
+    function setupConnection(connection, bufferedPackets = [], isOutgoing = false) {
       conn = connection;
       gameState.isP2PReady = false;
       pendingP2PMoves = [];
@@ -3274,8 +3326,12 @@
         updateConnectionStatus('connected', 'P2P Connected');
         startHeartbeat(connection);
 
-        // Prove the room password (if the code owner set one) before anything else
-        sendNetworkData({ type: 'AUTH', password: outgoingRoomPassword });
+        // Start the room-password challenge-response (if the code owner set
+        // one, they must prove knowledge of it before we prove ours).
+        if (isOutgoing) {
+          outgoingAuthNonce = randomNonceHex();
+          sendNetworkData({ type: 'AUTH_HELLO', nonce: outgoingAuthNonce });
+        }
         if (!isP2PHost && !currentP2PMatchId) {
           awaitingInitialInit = true;
         }
@@ -3459,6 +3515,44 @@
         case 'AUTH':
           // Already-established connection; password was checked pre-accept.
           break;
+
+        case 'AUTH_CHALLENGE': {
+          // Code owner must prove password knowledge against our nonce first.
+          if (!outgoingAuthNonce || data.guestNonce !== outgoingAuthNonce ||
+              typeof data.hostNonce !== 'string' || !/^[0-9a-f]{16,64}$/.test(data.hostNonce)) break;
+          const challengeNonce = outgoingAuthNonce;
+          outgoingAuthNonce = ''; // exactly one challenge response
+          (async () => {
+            if (!outgoingRoomPassword) {
+              closeExistingConnection();
+              updateConnectionStatus('standby', 'Password required');
+              showToast('This room needs a password. Enter it and connect again.');
+              addSystemLog('Connection rejected: room password required.');
+              updateUI();
+              return;
+            }
+            const expectedHostProof = await roomPasswordProof(outgoingRoomPassword, challengeNonce, 'host');
+            if (!expectedHostProof) {
+              closeExistingConnection();
+              updateConnectionStatus('standby', 'Secure context required');
+              showToast('Room passwords need a secure context (https or file).');
+              updateUI();
+              return;
+            }
+            if (!timingSafeEqualText(data.proof, expectedHostProof)) {
+              closeExistingConnection();
+              updateConnectionStatus('standby', 'Wrong room password');
+              showToast('Connection rejected: wrong room password.');
+              addSystemLog('Connection rejected by opponent (wrong room password).');
+              updateUI();
+              return;
+            }
+            const guestProof = await roomPasswordProof(outgoingRoomPassword, data.hostNonce, 'guest');
+            outgoingRoomPassword = '';
+            if (guestProof) sendNetworkData({ type: 'AUTH', proof: guestProof });
+          })();
+          break;
+        }
 
         case 'AUTH_FAIL':
           closeExistingConnection();
@@ -4354,7 +4448,6 @@
     }
 
     function closeConfirmModal(skipInertSync = false, skipCancelCallback = false) {
-      clearIncomingChallengeTimeout();
       const cancelCb = pendingCancelCallback;
       pendingConfirmCallback = null;
       pendingCancelCallback = null;
@@ -4371,7 +4464,6 @@
     }
 
     function executePendingConfirmAction() {
-      clearIncomingChallengeTimeout();
       const cb = pendingConfirmCallback;
       pendingConfirmCallback = null;
       pendingCancelCallback = null;
@@ -4928,7 +5020,7 @@
 <!-- comfy-update-check -->
 <script>
 (function () {
-  var CURRENT_VERSION = "1.0-public";
+  var CURRENT_VERSION = "1.1-public";
   var REPO = "ComfyPlay";
   var FALLBACK_URL = "https://github.com/TheComfyProject/" + REPO + "/releases/latest";
   function showBanner(text, url, subtle) {

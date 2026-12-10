@@ -8,7 +8,7 @@
 <title>DrawTogether</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a84ff'/%3E%3Cpath d='M14 50c8-2 26-20 32-32l4 4C44 34 26 48 18 52l-6 2z' fill='%23fff'/%3E%3Ccircle cx='46' cy='14' r='5' fill='%23ffd60a'/%3E%3C/svg%3E">
 <script>
-/* DrawTogether v1.0-public - single-file, offline-capable build.
+/* DrawTogether v1.1-public - single-file, offline-capable build.
    Third-party: PeerJS 1.5.4 (MIT License, Copyright (c) the PeerJS authors), inlined below. */
 /* apply saved theme before first paint (with legacy scrawl.* migration) */
 try{
@@ -239,7 +239,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     </div></div>
   <button class="btn wide" id="bRestore" hidden>Restore pre-room board</button>
   <p class="hint">Your name, settings and offline board are saved in this browser (localStorage). Pinch with two fingers or use the mouse wheel to zoom; two fingers also pan.</p>
-  <div class="ver">DrawTogether v1.0-public</div>
+  <div class="ver">DrawTogether v1.1-public</div>
 </section>
 
 <!-- online -->
@@ -270,7 +270,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <button class="btn danger wide" id="bLeave">Leave room</button>
     <p class="hint" id="liveHint">If the host leaves, the room closes for everyone.</p>
   </div>
-  <div class="ver">DrawTogether v1.0-public</div>
+  <div class="ver">DrawTogether v1.1-public</div>
 </section>
 
 <button class="pill" id="pill" hidden><i></i><span id="pillTxt"></span></button>
@@ -290,7 +290,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 <script>
 (()=>{
 'use strict';
-const VERSION='v1.0-public';
+const VERSION='v1.1-public';
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 
@@ -597,6 +597,7 @@ const toastSeen=new Map();
 function toast(msg){
   const now=Date.now();
   if(now-(toastSeen.get(msg)||0)<4000)return;
+  if(toastSeen.size>100)toastSeen.clear();
   toastSeen.set(msg,now);
   const box=$('#toasts');while(box.children.length>=3)box.firstChild.remove();
   const t=document.createElement('div');t.className='toast';t.textContent=msg;box.appendChild(t);
@@ -612,7 +613,9 @@ function modal(title,text,buttons){
     const h=document.createElement('h3');h.textContent=title;
     const p=document.createElement('p');p.textContent=text;
     const row=document.createElement('div');row.className='row';
-    const done=v=>{wrap.remove();resolve(v)};
+    const onKey=e=>{if(e.key==='Escape')done(null)};
+    const done=v=>{document.removeEventListener('keydown',onKey);wrap.remove();resolve(v)};
+    document.addEventListener('keydown',onKey);
     for(const b of buttons){
       const btn=document.createElement('button');
       btn.className='btn'+(b.pri?' pri':'')+(b.danger?' danger':'');
@@ -632,7 +635,8 @@ function flush(){
   flushT=0;if(!cur)return;
   const n=cur.p.length;if(curSent>=n)return;
   const chunk=cur.p.slice(curSent,curSent+MAX_SEG_NUMS);
-  sendNet({t:'seg',id:cur.id,c:cur.c,w:cur.w,p:chunk});
+  const sent=sendNet({t:'seg',id:cur.id,c:cur.c,w:cur.w,p:chunk});
+  if(!sent&&room&&role==='guest'&&state==='live'){flushT=setTimeout(flush,250);return}
   curSent+=chunk.length;
   if(curSent<n&&!flushT)flushT=setTimeout(flush,30);
 }
@@ -742,7 +746,11 @@ function undo(){
 }
 function redoFn(){
   if(!redo.length||cur)return;
-  const s=redo.pop();addStroke(s);drawOff(s,0);blit();
+  const s=redo[redo.length-1];
+  if(byId.has(s.id)){redo.pop();updateButtons();return}
+  if(strokes.length>=MAX_STROKES){toast('Board is full ('+MAX_STROKES+' strokes). Clear it or save a PNG.');return}
+  if(room&&!ownerQuota(myUid,s.c==='erase',s.p.length>>1)){toast('You have reached your per-person drawing limit for this board');return}
+  redo.pop();addStroke(s);drawOff(s,0);blit();
   if(pendingIds)pendingIds.add(s.id);
   sendStrokeNet(s);updateButtons();saveSoon();
 }
@@ -750,6 +758,7 @@ $('#bUndo').onclick=undo;$('#bRedo').onclick=redoFn;
 function setTool(t){tool=t;updateToolUI();updateColorUI()}
 $('#bEraser').onclick=()=>setTool(tool==='erase'?'pen':'erase');
 addEventListener('keydown',e=>{
+  if(document.querySelector('.modalWrap'))return;
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
   const mod=e.ctrlKey||e.metaKey;
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redoFn():undo()}
@@ -770,6 +779,7 @@ $('#bClear').onclick=()=>{
     armT=setTimeout(()=>b.classList.remove('warn'),2500);return;
   }
   clearTimeout(armT);b.classList.remove('warn');
+  if(cur)cancelCurrentStroke();
   strokes=[];byId.clear();redo=[];
   if(role==='host')sendNet({t:'clear'});
   redraw();updateButtons();saveSoon();
@@ -951,11 +961,15 @@ async function ensureIdentityKey(){
   if(idKeyPair)return true;
   if(!crypto.subtle)return false;
   try{
+    let imported=false;
     if(identity.privJwk&&identity.pubJwk){
-      const priv=await crypto.subtle.importKey('jwk',identity.privJwk,{name:'ECDSA',namedCurve:'P-256'},true,['sign']);
-      const pub=await crypto.subtle.importKey('jwk',identity.pubJwk,{name:'ECDSA',namedCurve:'P-256'},true,['verify']);
-      idKeyPair={privateKey:priv,publicKey:pub};idPubJwk=identity.pubJwk;
-    }else{
+      try{
+        const priv=await crypto.subtle.importKey('jwk',identity.privJwk,{name:'ECDSA',namedCurve:'P-256'},true,['sign']);
+        const pub=await crypto.subtle.importKey('jwk',identity.pubJwk,{name:'ECDSA',namedCurve:'P-256'},true,['verify']);
+        idKeyPair={privateKey:priv,publicKey:pub};idPubJwk=identity.pubJwk;imported=true;
+      }catch(e){idKeyPair=null;idPubJwk=null}
+    }
+    if(!imported){
       idKeyPair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
       identity.privJwk=await crypto.subtle.exportKey('jwk',idKeyPair.privateKey);
       identity.pubJwk=await crypto.subtle.exportKey('jwk',idKeyPair.publicKey);
@@ -993,12 +1007,12 @@ function constEq(a,b){
 }
 function reclaimUid(code){
   const map=store.get('drawtogether.reclaim',{});
-  const u=map&&typeof map==='object'?map[code]:null;
+  const u=map&&typeof map==='object'&&!Array.isArray(map)?map[code]:null;
   return validUid(u)?u:null;
 }
 function saveReclaim(code,uid){
   const map=store.get('drawtogether.reclaim',{});
-  const out=(map&&typeof map==='object')?map:{};
+  const out=(map&&typeof map==='object'&&!Array.isArray(map))?map:{};
   out[code]=uid;
   const keys=Object.keys(out);while(keys.length>20)delete out[keys.shift()];
   store.set('drawtogether.reclaim',out);
@@ -1023,7 +1037,7 @@ function applyRemote(m,ownerUid){
       if(s&&s.u!==ownerUid)return false;                 // cannot extend someone else's stroke
       if(!s){
         if(strokes.length>=MAX_STROKES||!ownerQuota(ownerUid,m.c==='erase',p.length>>1))return false;
-        s={id:m.id,u:ownerUid,c:m.c,w:clamp(Number(m.w)||6,1,m.c==='erase'?48:80),p:[]};addStroke(s);
+        s={id:m.id,u:ownerUid,c:m.c,w:clamp(Number(m.w)||6,1,80),p:[]};addStroke(s);
       }
       let ownerPts=0;for(const x of strokes)if(x.u===ownerUid)ownerPts+=x.p.length>>1;
       if(ownerPts+(p.length>>1)>MAX_PTS_PER_USER)return false;
@@ -1039,7 +1053,7 @@ function applyRemote(m,ownerUid){
     case 'stroke':{
       const s=cleanStroke(m.s,ownerUid);                 // s.u inside the packet is ignored
       if(!s||byId.has(s.id)||strokes.length>=MAX_STROKES||!ownerQuota(ownerUid,s.c==='erase',s.p.length>>1))return false;
-      if(s.c==='erase')s.w=Math.min(s.w,48);
+      
       addStroke(s);drawOff(s,0);blit();updateButtons();return true;
     }
     case 'undo':{
@@ -1189,7 +1203,7 @@ function setupHostConn(c,p,code){
     if(m.t==='seg'||m.t==='stroke'||m.t==='undo'||m.t==='cur'){
       if(applyRemote(m,c.uid)){
         const out={t:m.t,u:c.uid};
-        if(m.t==='seg'){out.id=m.id;out.c=m.c;out.w=clamp(Number(m.w)||6,1,m.c==='erase'?48:80);out.p=cleanPoints(m.p,MAX_SEG_NUMS)}
+        if(m.t==='seg'){const stored=byId.get(m.id);out.id=m.id;out.c=stored?stored.c:m.c;out.w=stored?stored.w:clamp(Number(m.w)||6,1,80);out.p=cleanPoints(m.p,MAX_SEG_NUMS)}
         if(m.t==='stroke')out.s=cleanStroke(m.s,c.uid);
         if(m.t==='undo')out.id=m.id;
         if(m.t==='cur'){out.x=clamp(m.x,0,W);out.y=clamp(m.y,0,H)}
@@ -1277,10 +1291,21 @@ function finishSync(){
   const pending=pendingIds?strokes.filter(s=>pendingIds.has(s.id)):[];
   pendingIds=null;
   setStrokes(synced,null);
+  const suffixes=[];
   for(const s of pending){
-    if(byId.has(s.id)||strokes.length>=MAX_STROKES)continue;
+    const existing=byId.get(s.id);
+    if(existing){
+      if(existing.u===myUid&&s.p.length>existing.p.length){
+        suffixes.push({id:s.id,c:existing.c,w:existing.w,p:s.p.slice(existing.p.length)});
+        existing.p=s.p.slice();
+        if(cur===s){cur=existing;curSent=existing.p.length}
+      }else if(cur===s){cur=existing;curSent=existing.p.length}
+      continue;
+    }
+    if(strokes.length>=MAX_STROKES)continue;
     const mine={id:s.id,u:myUid,c:s.c,w:s.w,p:s.p.slice()};
     addStroke(mine);
+    if(cur===s){cur=mine;curSent=mine.p.length}
   }
   redo=[];room=currentCode;state='live';reconnectAttempts=0;
   saveReclaim(currentCode,myUid);
@@ -1290,11 +1315,12 @@ function finishSync(){
     if(m.t==='users'){if(setUsers(m.users))renderOnline()}
     else applyGuestRemote(m);
   }
-  for(const s of pending)if(byId.get(s.id)&&byId.get(s.id).u===myUid)sendStrokeNet(byId.get(s.id));
+  for(const s of pending)if(byId.get(s.id)&&byId.get(s.id).u===myUid&&!suffixes.some(x=>x.id===s.id))sendStrokeNet(byId.get(s.id));
+  for(const suf of suffixes)for(let i=0;i<suf.p.length;i+=MAX_SEG_NUMS)sendNet({t:'seg',id:suf.id,c:suf.c,w:suf.w,p:suf.p.slice(i,i+MAX_SEG_NUMS)});
   const q=offlineQueue;offlineQueue=[];
   for(const m of q){
-    if(m.t==='undo'){const s=byId.get(m.id);if(s&&s.u===myUid){strokes.splice(strokes.indexOf(s),1);byId.delete(s.id)}}
-    sendToHost(m);
+    if(m.t==='undo'){const s=byId.get(m.id);if(s&&s.u===myUid){strokes.splice(strokes.indexOf(s),1);byId.delete(s.id);sendToHost(m)}}
+    else sendToHost(m);
   }
   redraw();updateButtons();
   toast('Joined room '+currentCode);
@@ -1307,7 +1333,7 @@ function scheduleReconnect(){
   }
   reconnectAttempts++;
   const delay=[2000,4000,8000][reconnectAttempts-1];
-  state='reconnecting';pendingIds=new Set();guestBuffer=[];syncState=null;
+  state='reconnecting';pendingIds=new Set();if(cur)pendingIds.add(cur.id);guestBuffer=[];syncState=null;
   renderOnline();updatePill();
   toast('Connection lost - reconnecting ('+reconnectAttempts+'/3)...');
   const p=peer;peer=null;conns=[];
@@ -1364,12 +1390,13 @@ async function joinRoom(raw,opts){
             netMsg('Host identity check failed - not joining.');intentionalLeave=true;leaveInternal({keepBoard:true});return;
           }
           const hostFp=await fingerprintOf(m.hostPub);
-          const knownHosts=store.get('drawtogether.hosts',{});
+          let knownHosts=store.get('drawtogether.hosts',{});
+          if(!knownHosts||typeof knownHosts!=='object'||Array.isArray(knownHosts))knownHosts={};
           if(knownHosts&&knownHosts[code]&&knownHosts[code]!==hostFp){
             netMsg('Warning: this room code now points to a different host than before. Not joining.');
             intentionalLeave=true;leaveInternal({keepBoard:true});return;
           }
-          if(knownHosts&&typeof knownHosts==='object'){knownHosts[code]=hostFp;
+          {knownHosts[code]=hostFp;
             const ks=Object.keys(knownHosts);while(ks.length>20)delete knownHosts[ks.shift()];
             store.set('drawtogether.hosts',knownHosts);}
           hostUid=m.hostUid;
@@ -1468,6 +1495,7 @@ async function joinRoom(raw,opts){
 }
 function leaveInternal(opts){
   opts=opts||{};
+  if(cur)cancelCurrentStroke();
   intentionalLeave=true;
   const p=peer;peer=null;clearTimeout(joinT);clearTimeout(reconnectT);clearTimeout(sigTimer);sigTimer=0;sigAttempts=0;
   for(const c of conns.concat(Array.from(pendingConns))){try{c.close()}catch(e){}}
@@ -1585,7 +1613,7 @@ resize();redraw();
 <!-- comfy-update-check -->
 <script>
 (function () {
-  var CURRENT_VERSION = "1.0-public";
+  var CURRENT_VERSION = "1.1-public";
   var REPO = "ComfyPlay";
   var FALLBACK_URL = "https://github.com/TheComfyProject/" + REPO + "/releases/latest";
   function showBanner(text, url, subtle) {
