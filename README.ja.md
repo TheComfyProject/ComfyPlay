@@ -10,7 +10,7 @@ ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インスト�
 サーバー不要。ファイルを開けば、CPU対戦、同じ画面での対戦、
 部屋コードを使ったP2P対戦で遊べます。
 
-[![Version](https://img.shields.io/badge/version-v1.1--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.1-public)
+[![Version](https://img.shields.io/badge/version-v1.1--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.2-public)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
 
@@ -53,7 +53,7 @@ ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インスト�
 - **ゲーム内チャット**: ボードの横でクイックリアクションとメッセージ
 - **手の検証**: オンラインの手は信頼せず、検証してから受け付けます
 
-## v1.1-publicの更新内容
+## v1.2-publicの更新内容
 
 - **ComfyCards:** +4チャレンジ表示、スコアボードの手札枚数、2v2の味方によるキャッチ、終了後の操作、二重報酬、タイマーの競合、手札ソートを修正しました。
 - **DrawTogether:** 消しゴム幅の不一致、切断中に描いた線、幽霊線、Redoの上限処理、壊れた保存鍵で部屋が使えなくなる問題を修正しました。

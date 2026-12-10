@@ -10,7 +10,7 @@ ComfyCards, DrawTogether, and ComfyReversi. No account, no installation,
 no server. Open a file and play, against the CPU, on the same screen,
 or peer to peer with a room code.
 
-[![Version](https://img.shields.io/badge/version-v1.1--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.1-public)
+[![Version](https://img.shields.io/badge/version-v1.1--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.2-public)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
 
@@ -53,7 +53,7 @@ or peer to peer with a room code.
 - **In-game chat**: quick reactions and messages beside the board
 - **Checked moves**: online moves are validated, not taken on trust
 
-## What is new in v1.1-public
+## What is new in v1.2-public
 
 - **ComfyCards:** fixed the +4 challenge display, scoreboard hand counts, 2v2 teammate catches, actions after a game ends, duplicate rewards, timer conflicts, and hand sorting.
 - **DrawTogether:** fixed eraser width mismatch, strokes drawn while disconnected, ghost lines, redo quota handling, and rooms becoming unusable with a damaged saved key.
