@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="ComfyWord: guess the five-letter word in six tries. A single-file ComfyPlay game." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111418'/%3E%3Ctext x='8' y='12' font-family='Arial' font-size='10' font-weight='700' fill='%23c9a45c' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E" />
-  <title>ComfyWord v1.4</title>
+  <title>ComfyWord v1.5</title>
   <style>
     /* ==========================================================================
        1. DESIGN TOKENS & THEME VARIABLES
@@ -286,7 +286,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1.4rem, 4.5vh, 2rem);
+      font-size: clamp(1.5rem, 4.5vh, 2rem);
       font-weight: 800;
       line-height: 1;
       text-transform: uppercase;
@@ -629,7 +629,7 @@
 
     .example-caption {
       font-size: 0.86rem;
-      line-height: 1.4;
+      line-height: 1.5;
     }
 
     /* Statistics Styles */
@@ -859,7 +859,7 @@
         </button>
       </div>
 
-      <h1 class="game-title">Comfy<span>Word</span><small>v1.4</small></h1>
+      <h1 class="game-title">Comfy<span>Word</span><small>v1.5</small></h1>
 
       <div class="header-group right">
         <button id="btn-stats" class="icon-btn" aria-label="Statistics" title="Statistics">
@@ -3078,7 +3078,7 @@ and Australian word list.  It is under the following copyright:
 <!-- comfy-update-check -->
 <script>
 (function () {
-  var CURRENT_VERSION = "1.4";
+  var CURRENT_VERSION = "1.5";
   var REPO = "ComfyPlay";
   var FALLBACK_URL = "https://github.com/TheComfyProject/" + REPO + "/releases/latest";
   function showBanner(text, url, subtle) {
@@ -3086,7 +3086,7 @@ and Australian word list.  It is under the following copyright:
     var bar = document.createElement("div");
     bar.id = "comfy-update-banner";
     bar.setAttribute("role", "status");
-    bar.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;max-width:min(92vw,420px);padding:" + (subtle ? "7px 10px" : "11px 14px") + ";border-radius:12px;background:" + (subtle ? "rgba(23,27,32,.95)" : "#171b20") + ";color:" + (subtle ? "#a7adb5" : "#e8e6e1") + ";border:1px solid #343c45;box-shadow:0 10px 34px rgba(0,0,0,.45);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:500;font-size:" + (subtle ? "12px" : "13px") + ";line-height:1.45;";
+    bar.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;max-width:min(92vw,420px);padding:" + (subtle ? "7px 10px" : "11px 14px") + ";border-radius:12px;background:" + (subtle ? "rgba(23,27,32,.95)" : "#171b20") + ";color:" + (subtle ? "#a7adb5" : "#e8e6e1") + ";border:1px solid #343c45;box-shadow:0 10px 34px rgba(0,0,0,.45);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:500;font-size:" + (subtle ? "12px" : "13px") + ";line-height:1.55;";
     var msg = document.createElement("span");
     msg.textContent = text;
     bar.appendChild(msg);
