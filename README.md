@@ -1,0 +1,90 @@
+<div align="center">
+
+# ComfyPlay
+
+**Three games, one HTML file each.**
+
+ComfyCards, DrawTogether, and ComfyReversi. No account, no installation,
+no server. Open a file and play, against the CPU, on the same screen,
+or peer to peer with a room code.
+
+[![Version](https://img.shields.io/badge/version-v1.0--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.0-public)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
+
+### [TRY IT ONLINE](https://thecomfyproject.github.io/ComfyPlay/) &nbsp;·&nbsp; [DOWNLOAD THE RELEASE](https://github.com/TheComfyProject/ComfyPlay/releases/latest)
+
+</div>
+
+## The games
+
+| Game | What it is | Play |
+|---|---|---|
+| **ComfyCards** | A fast four-player card game. Match color or number, stack draw cards, call Last Card. | [ComfyCards.html](ComfyCards.html) |
+| **DrawTogether** | A shared drawing board. One canvas, drawn on together in real time. | [DrawTogether.html](DrawTogether.html) |
+| **ComfyReversi** | Reversi against the CPU, a friend on the same screen, or online. | [ComfyReversi.html](ComfyReversi.html) |
+
+### ComfyCards
+
+![ComfyCards](docs/screenshots/comfycards.png)
+
+- **Four modes**: Quick Match, Wild Arena, 2v2 teams, and P2P rooms
+- **House rules**: draw stacking, 7-0 swap and rotate, jump-in, blitz timer
+- **Progression**: coins and trophies earned by playing, spent on table themes
+- **Private hands online**: each player only ever receives their own cards
+
+### DrawTogether
+
+![DrawTogether](docs/screenshots/drawtogether.png)
+
+- **Shared canvas**: everyone in the room draws on the same board, live
+- **Room code and password**: six characters to join, optional password
+- **Tools**: colors, custom color, eraser, undo, dark board, save as PNG
+- **Host controls**: the host can moderate the room and its drawings
+
+### ComfyReversi
+
+![ComfyReversi](docs/screenshots/comfyreversi.png)
+
+- **Three ways to play**: VS CPU, Local 2P on one screen, and P2P Online
+- **Room code and password**: six characters to join, optional password
+- **In-game chat**: quick reactions and messages beside the board
+- **Checked moves**: online moves are validated, not taken on trust
+
+## How online play works
+
+Online rooms are peer to peer, using PeerJS signaling to connect browsers
+directly. There is no game server and no account. Share the six-character
+room code with the people you want to play with, and set a password if the
+room should stay private.
+
+A few things worth knowing:
+
+- **Internet is required for online rooms**, for the signaling connection.
+  CPU and local play work fully offline.
+- **Your IP address is visible to the other players** in your room, as with
+  any direct peer-to-peer connection. Share codes only with people you trust.
+- **The host's browser runs the room.** If the host leaves, the room ends.
+
+## Getting started
+
+### Option 1: Play online
+
+Open the [live demo](https://thecomfyproject.github.io/ComfyPlay/) and pick
+a game.
+
+### Option 2: Download and play locally
+
+Download the release, unzip it, and open any of the three HTML files in a
+browser. Each file is self-contained and works offline for CPU and local
+play.
+
+## Privacy
+
+Nothing is uploaded anywhere. Profiles, coins, settings, and drawings stay
+in your browser's local storage. Online play connects browsers directly,
+as described above.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

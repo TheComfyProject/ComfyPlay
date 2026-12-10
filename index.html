@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ComfyPlay v1.0-public</title>
+<meta name="description" content="ComfyPlay: three single-file HTML games. ComfyCards, DrawTogether, and ComfyReversi. One file each. Anywhere.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111418'/%3E%3Ccircle cx='8' cy='8' r='3.2' fill='%23c9a45c'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#111418;color:#e8e6e1;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+  main{max-width:1080px;margin:0 auto;padding:56px 20px 72px}
+  .eyebrow{letter-spacing:.28em;font-size:12px;color:#c9a45c;text-transform:uppercase;margin:0 0 14px}
+  h1{font-size:clamp(34px,6vw,56px);line-height:1.08;margin:0 0 16px;font-weight:800}
+  h1 .gold{color:#c9a45c}
+  .lede{color:#a7adb5;max-width:640px;margin:0 0 44px;font-size:17px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .card{background:#171b20;border:1px solid #262c33;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .card img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;display:block;border-bottom:1px solid #262c33}
+  .card .body{padding:20px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .card h2{margin:0;font-size:21px}
+  .card p{margin:0;color:#a7adb5;font-size:15px;flex:1}
+  .play{display:inline-block;margin-top:6px;color:#111418;background:#c9a45c;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:9px;text-align:center}
+  .play:hover{background:#d8b670}
+  .play:focus-visible{outline:2px solid #e8e6e1;outline-offset:2px}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid #262c33;color:#7d848d;font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+  footer a{color:#c9a45c;text-decoration:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">ComfyPlay · v1.0-public</p>
+  <h1>Three games.<br>One file <span class="gold">each.</span></h1>
+  <p class="lede">ComfyCards, DrawTogether, and ComfyReversi. Each game is a single self-contained HTML file with no account and no installation. Open one and play, against the CPU, on the same screen, or peer to peer with a room code.</p>
+
+  <div class="grid">
+    <section class="card">
+      <img src="docs/screenshots/comfycards.png" alt="ComfyCards game screen">
+      <div class="body">
+        <h2>ComfyCards</h2>
+        <p>A fast card game for four. Match color or number, stack draw cards, and call Last Card before someone catches you. Quick, Wild Arena, 2v2, and P2P rooms.</p>
+        <a class="play" href="ComfyCards.html">Play ComfyCards</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <img src="docs/screenshots/drawtogether.png" alt="DrawTogether shared drawing board">
+      <div class="body">
+        <h2>DrawTogether</h2>
+        <p>A shared drawing board for friends. Create a room, share the six-character code, and draw on the same canvas in real time, peer to peer.</p>
+        <a class="play" href="DrawTogether.html">Open DrawTogether</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <img src="docs/screenshots/comfyreversi.png" alt="ComfyReversi board">
+      <div class="body">
+        <h2>ComfyReversi</h2>
+        <p>Reversi against the CPU, against a friend on the same screen, or online peer to peer with a room code, optional password, and in-game chat.</p>
+        <a class="play" href="ComfyReversi.html">Play ComfyReversi</a>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>ComfyPlay v1.0-public by TheComfyProject. One file. Anywhere.</span>
+    <a href="https://github.com/TheComfyProject/ComfyPlay">GitHub</a>
+  </footer>
+</main>
+</body>
+</html>
