@@ -10,7 +10,7 @@ ComfyCards, DrawTogether, ComfyReversi, and ComfyWord. No account, no installati
 no server. Open a file and play, against the CPU, on the same screen,
 or peer to peer with a room code.
 
-[![Version](https://img.shields.io/badge/version-v1.3--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.3-public)
+[![Version](https://img.shields.io/badge/version-v1.3--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.4-public)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
 
@@ -63,7 +63,7 @@ or peer to peer with a room code.
 - **Statistics**: played, win rate, streaks, and guess distribution
 - **Shareable results**: copy a spoiler-free emoji grid
 
-## What is new in v1.3-public
+## What is new in v1.4-public
 
 - **ComfyWord:** new fourth game. Guess the five-letter word in six tries, with hard mode, statistics, themes, and shareable results. Word lists are derived from ENABLE (public domain) and SCOWL; full notices are embedded in ComfyWord.html.
 

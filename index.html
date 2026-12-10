@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ComfyPlay v1.3-public</title>
+<title>ComfyPlay v1.4-public</title>
 <meta name="description" content="ComfyPlay: four single-file HTML games. ComfyCards, DrawTogether, ComfyReversi, and ComfyWord. One file each. Anywhere.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111418'/%3E%3Ccircle cx='8' cy='8' r='3.2' fill='%23c9a45c'/%3E%3C/svg%3E">
+
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#111418;color:#e8e6e1;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
@@ -27,10 +27,11 @@
   footer a{color:#c9a45c;text-decoration:none}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
 </head>
 <body>
 <main>
-  <p class="eyebrow">ComfyPlay · v1.3-public</p>
+  <p class="eyebrow">ComfyPlay · v1.4-public</p>
   <h1>Four games.<br>One file <span class="gold">each.</span></h1>
   <p class="lede">ComfyCards, DrawTogether, ComfyReversi, and ComfyWord. Each game is a single self-contained HTML file with no account and no installation. Open one and play, against the CPU, on the same screen, or peer to peer with a room code.</p>
 
@@ -72,7 +73,7 @@
   </div>
 
   <footer>
-    <span>ComfyPlay v1.3-public by TheComfyProject. One file. Anywhere.</span>
+    <span>ComfyPlay v1.4-public by TheComfyProject. One file. Anywhere.</span>
     <a href="https://github.com/TheComfyProject/ComfyPlay">GitHub</a>
   </footer>
 </main>

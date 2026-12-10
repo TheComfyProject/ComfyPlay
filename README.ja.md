@@ -10,7 +10,7 @@ ComfyCards、DrawTogether、ComfyReversi、ComfyWord。アカウント不要、�
 サーバー不要。ファイルを開けば、CPU対戦、同じ画面での対戦、
 部屋コードを使ったP2P対戦で遊べます。
 
-[![Version](https://img.shields.io/badge/version-v1.3--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.3-public)
+[![Version](https://img.shields.io/badge/version-v1.3--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.4-public)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
 
@@ -63,7 +63,7 @@ ComfyCards、DrawTogether、ComfyReversi、ComfyWord。アカウント不要、�
 - **統計**: プレイ数、勝率、連勝、推測回数の分布
 - **結果共有**: ネタバレなしの絵文字グリッドをコピーできます
 
-## v1.3-publicの更新内容
+## v1.4-publicの更新内容
 
 - **ComfyWord:** 4つ目のゲームを追加しました。5文字の英単語を6回以内に当てるゲームで、ハードモード、統計、テーマ、結果共有に対応します。単語リストはENABLE（パブリックドメイン）とSCOWL由来で、完全な通知はComfyWord.htmlに埋め込まれています。
 
