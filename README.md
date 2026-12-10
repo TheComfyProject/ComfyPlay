@@ -2,6 +2,8 @@
 
 # ComfyPlay
 
+**English** · [日本語](README.ja.md)
+
 **Three games, one HTML file each.**
 
 ComfyCards, DrawTogether, and ComfyReversi. No account, no installation,
