@@ -81,6 +81,10 @@ Download the release, unzip it, and open any of the three HTML files in a
 browser. Each file is self-contained and works offline for CPU and local
 play.
 
+## Updates
+
+On startup, the app checks `version.json` in this repository. If a newer version is available, a notice appears with a link to the release. When offline or the check fails, it shows that updates could not be checked. The app itself keeps working either way. Only the version file is fetched: no user data is sent.
+
 ## Privacy
 
 Nothing is uploaded anywhere. Profiles, coins, settings, and drawings stay
