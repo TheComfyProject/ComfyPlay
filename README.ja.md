@@ -4,13 +4,13 @@
 
 [English](README.md) · **日本語**
 
-**3つのゲーム、それぞれ1つのHTMLファイル。**
+**4つのゲーム、それぞれ1つのHTMLファイル。**
 
-ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インストール不要、
+ComfyCards、DrawTogether、ComfyReversi、ComfyWord。アカウント不要、インストール不要、
 サーバー不要。ファイルを開けば、CPU対戦、同じ画面での対戦、
 部屋コードを使ったP2P対戦で遊べます。
 
-[![Version](https://img.shields.io/badge/version-v1.1--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.2-public)
+[![Version](https://img.shields.io/badge/version-v1.3--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.3-public)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
 
@@ -25,6 +25,7 @@ ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インスト�
 | **ComfyCards** | テンポの速い4人用カードゲーム。色か数字を合わせ、ドローカードを重ね、Last Cardを宣言します。 | [ComfyCards.html](ComfyCards.html) |
 | **DrawTogether** | 共有お絵描きボード。1つのキャンバスに、みんなでリアルタイムに描きます。 | [DrawTogether.html](DrawTogether.html) |
 | **ComfyReversi** | CPU対戦、同じ画面での2人対戦、オンライン対戦ができるリバーシ。 | [ComfyReversi.html](ComfyReversi.html) |
+| **ComfyWord** | 5文字の英単語を6回以内に当てるゲーム。 | [ComfyWord.html](ComfyWord.html) |
 
 ### ComfyCards
 
@@ -52,6 +53,19 @@ ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インスト�
 - **部屋コードとパスワード**: 参加は6文字のコード、パスワードは任意
 - **ゲーム内チャット**: ボードの横でクイックリアクションとメッセージ
 - **手の検証**: オンラインの手は信頼せず、検証してから受け付けます
+
+### ComfyWord
+
+![ComfyWord](docs/screenshots/comfyword.png)
+
+- **大きな単語リスト**: 答え候補3,443語、入力可能単語8,645語
+- **ハードモード**: 明かされたヒントを次の推測で必ず使います
+- **統計**: プレイ数、勝率、連勝、推測回数の分布
+- **結果共有**: ネタバレなしの絵文字グリッドをコピーできます
+
+## v1.3-publicの更新内容
+
+- **ComfyWord:** 4つ目のゲームを追加しました。5文字の英単語を6回以内に当てるゲームで、ハードモード、統計、テーマ、結果共有に対応します。単語リストはENABLE（パブリックドメイン）とSCOWL由来で、完全な通知はComfyWord.htmlに埋め込まれています。
 
 ## v1.2-publicの更新内容
 
@@ -82,7 +96,7 @@ ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インスト�
 
 ### 方法2: ダウンロードしてローカルで遊ぶ
 
-リリースをダウンロードして解凍し、3つのHTMLファイルのどれかをブラウザで
+リリースをダウンロードして解凍し、4つのHTMLファイルのどれかをブラウザで
 開いてください。各ファイルは自己完結していて、CPU対戦とローカル対戦は
 オフラインで動きます。
 
@@ -92,7 +106,7 @@ ComfyCards、DrawTogether、ComfyReversi。アカウント不要、インスト�
 
 ## プライバシー
 
-どこにもアップロードされません。プロフィール、コイン、設定、描画は
+どこにもアップロードされません。プロフィール、コイン、設定、描画、単語ゲームの統計は
 ブラウザのローカルストレージに残ります。オンライン対戦は上記の通り
 ブラウザ同士を直接接続します。
 

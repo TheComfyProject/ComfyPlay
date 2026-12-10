@@ -4,13 +4,13 @@
 
 **English** · [日本語](README.ja.md)
 
-**Three games, one HTML file each.**
+**Four games, one HTML file each.**
 
-ComfyCards, DrawTogether, and ComfyReversi. No account, no installation,
+ComfyCards, DrawTogether, ComfyReversi, and ComfyWord. No account, no installation,
 no server. Open a file and play, against the CPU, on the same screen,
 or peer to peer with a room code.
 
-[![Version](https://img.shields.io/badge/version-v1.1--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.2-public)
+[![Version](https://img.shields.io/badge/version-v1.3--public-blue)](https://github.com/TheComfyProject/ComfyPlay/releases/tag/v1.3-public)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://thecomfyproject.github.io/ComfyPlay/)
 
@@ -25,6 +25,7 @@ or peer to peer with a room code.
 | **ComfyCards** | A fast four-player card game. Match color or number, stack draw cards, call Last Card. | [ComfyCards.html](ComfyCards.html) |
 | **DrawTogether** | A shared drawing board. One canvas, drawn on together in real time. | [DrawTogether.html](DrawTogether.html) |
 | **ComfyReversi** | Reversi against the CPU, a friend on the same screen, or online. | [ComfyReversi.html](ComfyReversi.html) |
+| **ComfyWord** | Guess the five-letter word in six tries. | [ComfyWord.html](ComfyWord.html) |
 
 ### ComfyCards
 
@@ -53,7 +54,20 @@ or peer to peer with a room code.
 - **In-game chat**: quick reactions and messages beside the board
 - **Checked moves**: online moves are validated, not taken on trust
 
-## What is new in v1.2-public
+### ComfyWord
+
+![ComfyWord](docs/screenshots/comfyword.png)
+
+- **Big word list**: 3,443 possible answers and 8,645 accepted guesses
+- **Hard mode**: revealed hints must be used in later guesses
+- **Statistics**: played, win rate, streaks, and guess distribution
+- **Shareable results**: copy a spoiler-free emoji grid
+
+## What is new in v1.3-public
+
+- **ComfyWord:** new fourth game. Guess the five-letter word in six tries, with hard mode, statistics, themes, and shareable results. Word lists are derived from ENABLE (public domain) and SCOWL; full notices are embedded in ComfyWord.html.
+
+## What was new in v1.2-public
 
 - **ComfyCards:** fixed the +4 challenge display, scoreboard hand counts, 2v2 teammate catches, actions after a game ends, duplicate rewards, timer conflicts, and hand sorting.
 - **DrawTogether:** fixed eraser width mismatch, strokes drawn while disconnected, ghost lines, redo quota handling, and rooms becoming unusable with a damaged saved key.
@@ -83,7 +97,7 @@ a game.
 
 ### Option 2: Download and play locally
 
-Download the release, unzip it, and open any of the three HTML files in a
+Download the release, unzip it, and open any of the four HTML files in a
 browser. Each file is self-contained and works offline for CPU and local
 play.
 
@@ -93,7 +107,7 @@ On startup, the app checks `version.json` in this repository. If a newer version
 
 ## Privacy
 
-Nothing is uploaded anywhere. Profiles, coins, settings, and drawings stay
+Nothing is uploaded anywhere. Profiles, coins, settings, drawings, and word-game statistics stay
 in your browser's local storage. Online play connects browsers directly,
 as described above.
 

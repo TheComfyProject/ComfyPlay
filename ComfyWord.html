@@ -1,0 +1,3143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="ComfyWord: guess the five-letter word in six tries. A single-file ComfyPlay game." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111418'/%3E%3Ctext x='8' y='12' font-family='Arial' font-size='10' font-weight='700' fill='%23c9a45c' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E" />
+  <title>ComfyWord v1.3-public</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-primary: #f4f1ea;
+      --bg-surface: #fffdf8;
+      --bg-surface-subtle: #ebe5d8;
+      --text-primary: #171b20;
+      --text-secondary: #6f6a5f;
+      --text-on-tile: #ffffff;
+      --header-border: #d8d0bf;
+      --border-tile-empty: #cfc6b2;
+      --border-tile-active: #8a7a55;
+      --key-bg: #ddd5c3;
+      --key-bg-hover: #cfc4ab;
+      --key-text: #171b20;
+      --color-correct: #5f8f52;
+      --color-present: #c9a45c;
+      --color-absent: #7d848d;
+      --toast-bg: #171b20;
+      --toast-text: #ffffff;
+      --modal-backdrop: rgba(244, 241, 234, 0.78);
+      --modal-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+      --switch-bg: #8a7a55;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #111418;
+      --bg-surface: #171b20;
+      --bg-surface-subtle: #20262e;
+      --text-primary: #e8e6e1;
+      --text-secondary: #a7adb5;
+      --text-on-tile: #ffffff;
+      --header-border: #262c33;
+      --border-tile-empty: #343c45;
+      --border-tile-active: #c9a45c;
+      --key-bg: #2a3139;
+      --key-bg-hover: #343c45;
+      --key-text: #e8e6e1;
+      --color-correct: #538d4e;
+      --color-present: #b59f3b;
+      --color-absent: #343c45;
+      --toast-bg: #e8e6e1;
+      --toast-text: #111418;
+      --modal-backdrop: rgba(0, 0, 0, 0.68);
+      --modal-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+      --switch-bg: #343c45;
+    }
+
+    [data-contrast="high"] {
+      --color-correct: #f5793a;
+      --color-present: #85c0f9;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE LAYOUT
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       3. HEADER BAR
+       ========================================================================== */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--header-border);
+      flex-shrink: 0;
+    }
+
+    .header-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 96px;
+    }
+
+    .header-group.right {
+      justify-content: flex-end;
+    }
+
+    .game-title {
+      font-size: clamp(1.15rem, 4.6vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      text-align: center;
+      color: var(--text-primary);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .game-title span { color: #a9823d; }
+    [data-theme="dark"] .game-title span { color: #c9a45c; }
+    .game-title small {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+    }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid #c9a45c;
+      outline-offset: 2px;
+    }
+    @media (max-width: 380px) {
+      .header-group { min-width: 0; }
+      .icon-btn { min-width: 32px; padding: 0 5px; }
+      .game-title { font-size: 1.05rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-surface-subtle);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .new-game-label {
+      display: none;
+    }
+
+    @media (min-width: 540px) {
+      header {
+        height: 62px;
+        padding: 0 20px;
+      }
+      .header-group {
+        min-width: 140px;
+        gap: 6px;
+      }
+      .new-game-label {
+        display: inline;
+      }
+      .icon-btn.with-label {
+        border: 1px solid var(--header-border);
+        padding: 0 10px;
+      }
+    }
+
+    /* ==========================================================================
+       4. TOAST NOTIFICATIONS
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: max-content;
+      max-width: 90vw;
+    }
+
+    .toast {
+      background-color: var(--toast-bg);
+      color: var(--toast-text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      letter-spacing: 0.02em;
+    }
+
+    .toast.fade-out {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    /* ==========================================================================
+       5. GAME BOARD & TILES
+       ========================================================================== */
+    .board-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .board {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 5px;
+      width: 330px;
+      height: 396px;
+    }
+
+    .board-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .tile {
+      width: 100%;
+      height: 100%;
+      border: 2px solid var(--border-tile-empty);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.4rem, 4.5vh, 2rem);
+      font-weight: 800;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      background-color: transparent;
+      transition: border-color 0.12s ease;
+      will-change: transform;
+    }
+
+    .tile[data-state="tbd"] {
+      border-color: var(--border-tile-active);
+    }
+
+    .tile[data-state="correct"] {
+      background-color: var(--color-correct);
+      border-color: var(--color-correct);
+      color: var(--text-on-tile);
+    }
+
+    .tile[data-state="present"] {
+      background-color: var(--color-present);
+      border-color: var(--color-present);
+      color: var(--text-on-tile);
+    }
+
+    .tile[data-state="absent"] {
+      background-color: var(--color-absent);
+      border-color: var(--color-absent);
+      color: var(--text-on-tile);
+    }
+
+    /* Tile Animations */
+    @keyframes tile-pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .tile.pop {
+      animation: tile-pop 0.11s ease-out;
+    }
+
+    @keyframes row-shake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-6px); }
+      30% { transform: translateX(6px); }
+      45% { transform: translateX(-5px); }
+      60% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(3px); }
+    }
+
+    .board-row.shake {
+      animation: row-shake 0.45s ease-in-out;
+    }
+
+    @keyframes tile-flip-in {
+      0% { transform: rotateX(0deg); }
+      100% { transform: rotateX(90deg); }
+    }
+
+    @keyframes tile-flip-out {
+      0% { transform: rotateX(-90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+
+    .tile.flip-in {
+      animation: tile-flip-in 0.24s ease-in forwards;
+    }
+
+    .tile.flip-out {
+      animation: tile-flip-out 0.24s ease-out forwards;
+    }
+
+    @keyframes tile-bounce {
+      0%, 20% { transform: translateY(0); }
+      45% { transform: translateY(-24px); }
+      65% { transform: translateY(5px); }
+      82% { transform: translateY(-10px); }
+      100% { transform: translateY(0); }
+    }
+
+    .tile.bounce {
+      animation: tile-bounce 0.75s ease;
+    }
+
+    /* ==========================================================================
+       6. ON-SCREEN QWERTY KEYBOARD
+       ========================================================================== */
+    .keyboard {
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 0 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .keyboard-row {
+      display: flex;
+      width: 100%;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .key-spacer {
+      flex: 0.5;
+    }
+
+    .key {
+      flex: 1;
+      height: 56px;
+      border: none;
+      border-radius: 6px;
+      background-color: var(--key-bg);
+      color: var(--key-text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background-color 0.25s ease, color 0.25s ease, transform 0.08s ease;
+      touch-action: manipulation;
+    }
+
+    @media (max-width: 400px) {
+      .keyboard {
+        padding: 0 5px 8px;
+        gap: 6px;
+      }
+      .keyboard-row {
+        gap: 4px;
+      }
+      .key {
+        height: 50px;
+        font-size: 0.85rem;
+        border-radius: 5px;
+      }
+    }
+
+    .key:hover {
+      filter: brightness(0.95);
+    }
+
+    .key:active, .key.active-press {
+      transform: scale(0.94);
+    }
+
+    .key.wide {
+      flex: 1.5;
+      font-size: 0.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    .key svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .key[data-state="correct"] {
+      background-color: var(--color-correct);
+      color: var(--text-on-tile);
+    }
+
+    .key[data-state="present"] {
+      background-color: var(--color-present);
+      color: var(--text-on-tile);
+    }
+
+    .key[data-state="absent"] {
+      background-color: var(--color-absent);
+      color: var(--text-on-tile);
+    }
+
+    /* ==========================================================================
+       7. MODALS (HOW TO PLAY, STATISTICS, SETTINGS)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: var(--modal-backdrop);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--header-border);
+      border-radius: 14px;
+      box-shadow: var(--modal-shadow);
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px 24px 26px;
+      position: relative;
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-overlay.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .modal-close {
+      position: absolute;
+      right: -4px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      background-color: var(--bg-surface-subtle);
+    }
+
+    .modal-close svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+    }
+
+    /* How To Play Styles */
+    .htp-text {
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .htp-list {
+      margin: 0 0 16px 18px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .htp-divider {
+      border: none;
+      border-top: 1px solid var(--header-border);
+      margin: 14px 0;
+    }
+
+    .htp-examples-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .example-block {
+      margin-bottom: 14px;
+    }
+
+    .example-tiles {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .example-tile {
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--border-tile-active);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .example-tile.correct {
+      background-color: var(--color-correct);
+      border-color: var(--color-correct);
+      color: #ffffff;
+    }
+
+    .example-tile.present {
+      background-color: var(--color-present);
+      border-color: var(--color-present);
+      color: #ffffff;
+    }
+
+    .example-tile.absent {
+      background-color: var(--color-absent);
+      border-color: var(--color-absent);
+      color: #ffffff;
+    }
+
+    .example-caption {
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+
+    /* Statistics Styles */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 16px 0 22px;
+      text-align: center;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.2;
+      max-width: 64px;
+    }
+
+    .dist-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .dist-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 22px;
+    }
+
+    .dist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .dist-guess-num {
+      width: 14px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .dist-bar-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .dist-bar {
+      min-width: 24px;
+      height: 22px;
+      background-color: var(--color-absent);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 7px;
+      transition: width 0.4s ease;
+    }
+
+    .dist-bar.highlight {
+      background-color: var(--color-correct);
+    }
+
+    .stats-actions {
+      display: flex;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--header-border);
+    }
+
+    .btn-primary, .btn-secondary {
+      flex: 1;
+      height: 46px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--color-correct);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--header-border);
+    }
+
+    .btn-primary:hover, .btn-secondary:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-primary:active, .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Settings Styles */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--header-border);
+    }
+
+    .setting-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .setting-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .setting-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--switch-bg);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch input:focus-visible + .toggle-slider {
+      outline: 2px solid #c9a45c;
+      outline-offset: 2px;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--color-correct);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navigation Header -->
+    <header>
+      <div class="header-group left">
+        <button id="btn-help" class="icon-btn" aria-label="How to Play" title="How to Play">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+        <button id="btn-new-game" class="icon-btn with-label" aria-label="New Game" title="New Game">
+          <svg viewBox="0 0 24 24">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span class="new-game-label">NEW GAME</span>
+        </button>
+      </div>
+
+      <h1 class="game-title">Comfy<span>Word</span><small>v1.3-public</small></h1>
+
+      <div class="header-group right">
+        <button id="btn-stats" class="icon-btn" aria-label="Statistics" title="Statistics">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+        <button id="btn-theme" class="icon-btn" aria-label="Toggle Theme" title="Toggle Dark/Light Theme">
+          <!-- Icon dynamically updated via JS -->
+          <svg id="theme-icon" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Main 5x6 ComfyWord board -->
+    <main id="board-wrapper" class="board-wrapper">
+      <div id="board" class="board" role="grid" aria-label="ComfyWord game board"></div>
+    </main>
+
+    <!-- On-Screen QWERTY Keyboard -->
+    <section id="keyboard" class="keyboard" aria-label="On-Screen Keyboard"></section>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: HOW TO PLAY
+       ======================================================================== -->
+  <div id="modal-help" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="help-title" class="modal-title">HOW TO PLAY</h2>
+        <button class="modal-close" data-close="modal-help" aria-label="Close How to Play">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <p class="htp-text">Guess the five-letter word in 6 tries.</p>
+      <ul class="htp-list">
+        <li>Each guess must be a valid 5-letter word.</li>
+        <li>Hit the Enter button to submit.</li>
+        <li>After each guess, the color of the tiles will change to show how close your guess was to the word.</li>
+      </ul>
+      <hr class="htp-divider" />
+      <p class="htp-examples-title">Examples</p>
+
+      <div class="example-block">
+        <div class="example-tiles">
+          <div class="example-tile correct">W</div>
+          <div class="example-tile">E</div>
+          <div class="example-tile">A</div>
+          <div class="example-tile">R</div>
+          <div class="example-tile">Y</div>
+        </div>
+        <p class="example-caption"><strong>W</strong> is in the word and in the correct spot.</p>
+      </div>
+
+      <div class="example-block">
+        <div class="example-tiles">
+          <div class="example-tile">P</div>
+          <div class="example-tile present">I</div>
+          <div class="example-tile">L</div>
+          <div class="example-tile">L</div>
+          <div class="example-tile">S</div>
+        </div>
+        <p class="example-caption"><strong>I</strong> is in the word but in the wrong spot.</p>
+      </div>
+
+      <div class="example-block">
+        <div class="example-tiles">
+          <div class="example-tile">V</div>
+          <div class="example-tile">A</div>
+          <div class="example-tile">G</div>
+          <div class="example-tile absent">U</div>
+          <div class="example-tile">E</div>
+        </div>
+        <p class="example-caption"><strong>U</strong> is not in the word in any spot.</p>
+      </div>
+
+      <hr class="htp-divider" />
+      <p class="htp-text" style="margin-bottom:0; color: var(--text-secondary); font-size: 0.84rem;">
+        Click <strong>NEW GAME</strong> anytime in the top bar to play a fresh word!<br>3,443 possible answers and 8,645 accepted guesses. Word lists: ENABLE (public domain) and SCOWL.
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: STATISTICS
+       ======================================================================== -->
+  <div id="modal-stats" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stats-title" class="modal-title">STATISTICS</h2>
+        <button class="modal-close" data-close="modal-stats" aria-label="Close Statistics">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div id="stat-played" class="stat-value">0</div>
+          <div class="stat-label">Played</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-win-pct" class="stat-value">0</div>
+          <div class="stat-label">Win %</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-streak" class="stat-value">0</div>
+          <div class="stat-label">Current Streak</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-max-streak" class="stat-value">0</div>
+          <div class="stat-label">Max Streak</div>
+        </div>
+      </div>
+
+      <h3 class="dist-title">GUESS DISTRIBUTION</h3>
+      <div id="dist-chart" class="dist-chart"></div>
+
+      <div class="stats-actions">
+        <button id="btn-share" class="btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          SHARE
+        </button>
+        <button id="btn-next-word" class="btn-primary">NEXT WORD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: SETTINGS
+       ======================================================================== -->
+  <div id="modal-settings" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title" class="modal-title">SETTINGS</h2>
+        <button class="modal-close" data-close="modal-settings" aria-label="Close Settings">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">Dark Theme</span>
+          <span class="setting-desc">Switch between light and dark appearance</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-dark-theme" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">High Contrast Mode</span>
+          <span class="setting-desc">For improved color vision (orange &amp; blue)</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-high-contrast" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">Hard Mode</span>
+          <span class="setting-desc">Any revealed hints must be used in subsequent guesses</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-hard-mode" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+<!--
+Word list notices
+Valid guesses are derived from ENABLE (Enhanced North American Benchmark Lexicon),
+compiled by Alan Beale and M. Cooper and released into the public domain.
+Answer candidates are derived from SCOWL 2020.12.07 sizes 10, 20, and 35
+(english-words and american-words), intersected with ENABLE.
+
+The collective work is Copyright 2000-2018 by Kevin Atkinson as well
+as any of the copyrights mentioned below:
+
+  Copyright 2000-2018 by Kevin Atkinson
+
+  Permission to use, copy, modify, distribute and sell these word
+  lists, the associated scripts, the output created from the scripts,
+  and its documentation for any purpose is hereby granted without fee,
+  provided that the above copyright notice appears in all copies and
+  that both that copyright notice and this permission notice appear in
+  supporting documentation. Kevin Atkinson makes no representations
+  about the suitability of this array for any purpose. It is provided
+  "as is" without express or implied warranty.
+
+Alan Beale <biljir@pobox.com> also deserves special credit as he has,
+in addition to providing the 12Dicts package and being a major
+contributor to the ENABLE word list, given me an incredible amount of
+feedback and created a number of special lists (those found in the
+Supplement) in order to help improve the overall quality of SCOWL.
+
+The 10 level includes the 1000 most common English words (according to
+the Moby (TM) Words II [MWords] package), a subset of the 1000 most
+common words on the Internet (again, according to Moby Words II), and
+frequently class 16 from Brian Kelk's "UK English Wordlist
+with Frequency Classification".
+
+The MWords package was explicitly placed in the public domain:
+
+    The Moby lexicon project is complete and has
+    been place into the public domain. Use, sell,
+    rework, excerpt and use in any way on any platform.
+
+    Placing this material on internal or public servers is
+    also encouraged. The compiler is not aware of any
+    export restrictions so freely distribute world-wide.
+
+    You can verify the public domain status by contacting
+
+    Grady Ward
+    3449 Martha Ct.
+    Arcata, CA  95521-4884
+
+    grady@netcom.com
+    grady@northcoast.com
+
+The "UK English Wordlist With Frequency Classification" is also in the
+Public Domain:
+
+  Date: Sat, 08 Jul 2000 20:27:21 +0100
+  From: Brian Kelk <Brian.Kelk@cl.cam.ac.uk>
+
+  > I was wondering what the copyright status of your "UK English
+  > Wordlist With Frequency Classification" word list as it seems to
+  > be lacking any copyright notice.
+
+  There were many many sources in total, but any text marked
+  "copyright" was avoided. Locally-written documentation was one
+  source. An earlier version of the list resided in a filespace called
+  PUBLIC on the University mainframe, because it was considered public
+  domain.
+
+  Date: Tue, 11 Jul 2000 19:31:34 +0100
+
+  > So are you saying your word list is also in the public domain?
+
+  That is the intention.
+
+The 20 level includes frequency classes 7-15 from Brian's word list.
+
+The 35 level includes frequency classes 2-6 and words appearing in at
+least 11 of 12 dictionaries as indicated in the 12Dicts package.  All
+words from the 12Dicts package have had likely inflections added via
+my inflection database.
+
+The 12Dicts package and Supplement is in the Public Domain.
+
+The WordNet database, which was used in the creation of the
+Inflections database, is under the following copyright:
+
+  This software and database is being provided to you, the LICENSEE,
+  by Princeton University under the following license.  By obtaining,
+  using and/or copying this software and database, you agree that you
+  have read, understood, and will comply with these terms and
+  conditions.:
+
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+
+  WordNet 1.6 Copyright 1997 by Princeton University.  All rights
+  reserved.
+
+  THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+  UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+  IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+  UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+  ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE
+  LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY
+  THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+
+  The name of Princeton University or Princeton may not be used in
+  advertising or publicity pertaining to distribution of the software
+  and/or database.  Title to copyright in this software, database and
+  any associated documentation shall at all times remain with
+  Princeton University and LICENSEE agrees to preserve same.
+
+The 40 level includes words from Alan's 3esl list found in version 4.0
+of his 12dicts package.  Like his other stuff the 3esl list is also in the
+public domain.
+
+The 50 level includes Brian's frequency class 1, words appearing
+in at least 5 of 12 of the dictionaries as indicated in the 12Dicts
+package, and uppercase words in at least 4 of the previous 12
+dictionaries.  A decent number of proper names is also included: The
+top 1000 male, female, and Last names from the 1990 Census report; a
+list of names sent to me by Alan Beale; and a few names that I added
+myself.  Finally a small list of abbreviations not commonly found in
+other word lists is included.
+
+The name files form the Census report is a government document which I
+don't think can be copyrighted.
+
+The file special-jargon.50 uses common.lst and word.lst from the
+"Unofficial Jargon File Word Lists" which is derived from "The Jargon
+File".  All of which is in the Public Domain.  This file also contain
+a few extra UNIX terms which are found in the file "unix-terms" in the
+special/ directory.
+
+The 55 level includes words from Alan's 2of4brif list found in version
+4.0 of his 12dicts package.  Like his other stuff the 2of4brif is also
+in the public domain.
+
+The 60 level includes all words appearing in at least 2 of the 12
+dictionaries as indicated by the 12Dicts package.
+
+The 70 level includes Brian's frequency class 0 and the 74,550 common
+dictionary words from the MWords package.  The common dictionary words,
+like those from the 12Dicts package, have had all likely inflections
+added.  The 70 level also included the 5desk list from version 4.0 of
+the 12Dics package which is in the public domain.
+
+The 80 level includes the ENABLE word list, all the lists in the
+ENABLE supplement package (except for ABLE), the "UK Advanced Cryptics
+Dictionary" (UKACD), the list of signature words from the YAWL package,
+and the 10,196 places list from the MWords package.
+
+The ENABLE package, mainted by M\Cooper <thegrendel@theriver.com>,
+is in the Public Domain:
+
+  The ENABLE master word list, WORD.LST, is herewith formally released
+  into the Public Domain. Anyone is free to use it or distribute it in
+  any manner they see fit. No fee or registration is required for its
+  use nor are "contributions" solicited (if you feel you absolutely
+  must contribute something for your own peace of mind, the authors of
+  the ENABLE list ask that you make a donation on their behalf to your
+  favorite charity). This word list is our gift to the Scrabble
+  community, as an alternate to "official" word lists. Game designers
+  may feel free to incorporate the WORD.LST into their games. Please
+  mention the source and credit us as originators of the list. Note
+  that if you, as a game designer, use the WORD.LST in your product,
+  you may still copyright and protect your product, but you may *not*
+  legally copyright or in any way restrict redistribution of the
+  WORD.LST portion of your product. This *may* under law restrict your
+  rights to restrict your users' rights, but that is only fair.
+
+UKACD, by J Ross Beresford <ross@bryson.demon.co.uk>, is under the
+following copyright:
+
+  Copyright (c) J Ross Beresford 1993-1999. All Rights Reserved.
+
+  The following restriction is placed on the use of this publication:
+  if The UK Advanced Cryptics Dictionary is used in a software package
+  or redistributed in any form, the copyright notice must be
+  prominently displayed and the text of this document must be included
+  verbatim.
+
+  There are no other restrictions: I would like to see the list
+  distributed as widely as possible.
+
+The 95 level includes the 354,984 single words, 256,772 compound
+words, 4,946 female names and the 3,897 male names, and 21,986 names
+from the MWords package, ABLE.LST from the ENABLE Supplement, and some
+additional words found in my part-of-speech database that were not
+found anywhere else.
+
+Accent information was taken from UKACD.
+
+The VarCon package was used to create the American, British, Canadian,
+and Australian word list.  It is under the following copyright:
+
+  Copyright 2000-2016 by Kevin Atkinson
+
+  Permission to use, copy, modify, distribute and sell this array, the
+  associated software, and its documentation for any purpose is hereby
+  granted without fee, provided that the above copyright notice appears
+  in all copies and that both that copyright notice and this permission
+  notice appear in supporting documentation. Kevin Atkinson makes no
+  representations about the suitability of this array for any
+  purpose. It is provided "as is" without express or implied warranty.
+
+  Copyright 2016 by Benjamin Titze
+
+  Permission to use, copy, modify, distribute and sell this array, the
+  associated software, and its documentation for any purpose is hereby
+  granted without fee, provided that the above copyright notice appears
+  in all copies and that both that copyright notice and this permission
+  notice appear in supporting documentation. Benjamin Titze makes no
+  representations about the suitability of this array for any
+  purpose. It is provided "as is" without express or implied warranty.
+
+  Since the original words lists come from the Ispell distribution:
+
+  Copyright 1993, Geoff Kuenning, Granada Hills, CA
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+  3. All modifications to the source code must be clearly marked as
+     such.  Binary redistributions based on modified source code
+     must be clearly marked as modified versions in the documentation
+     and/or other materials provided with the distribution.
+  (clause 4 removed with permission from Geoff Kuenning)
+  5. The name of Geoff Kuenning may not be used to endorse or promote
+     products derived from this software without specific prior
+     written permission.
+
+  THIS SOFTWARE IS PROVIDED BY GEOFF KUENNING AND CONTRIBUTORS ``AS IS'' AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED.  IN NO EVENT SHALL GEOFF KUENNING OR CONTRIBUTORS BE LIABLE
+  FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+  OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+  HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+  OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+  SUCH DAMAGE.
+
+-->
+  <script>
+    /**
+     * ============================================================================
+     * 1. WORD LISTS (3,443 answers, 8,645 valid guesses)
+     * Answers: SCOWL 2020.12.07 frequent sizes intersected with ENABLE.
+     * Valid guesses: ENABLE plus the original curated additions.
+     * Full word-list notices are in the comment before this script.
+     * ============================================================================
+     */
+    const TARGET_WORDS = (
+      "ABACK ABATE ABBEY ABBOT ABETS ABHOR ABIDE ABLER ABODE ABORT ABOUT ABOVE ABUSE ABYSS ACHED ACHES " +
+      "ACIDS ACING ACORN ACRES ACRID ACTED ACTOR ACUTE ADAGE ADAPT ADDED ADEPT ADMIT ADOBE ADOPT ADORE " +
+      "ADORN ADULT AFFIX AFOOT AFTER AGAIN AGENT AGILE AGING AGLOW AGONY AGREE AHEAD AIDED AIDES AILED " +
+      "AIMED AIRED AISLE ALARM ALBUM ALERT ALGAE ALIAS ALIBI ALIEN ALIGN ALIKE ALIVE ALLAY ALLEY ALLOT " +
+      "ALLOW ALLOY ALOFT ALONE ALONG ALOOF ALOUD ALPHA ALTAR ALTER ALTOS AMASS AMAZE AMBER AMBLE AMEND " +
+      "AMISS AMONG AMPLE AMPLY AMUSE ANGEL ANGER ANGLE ANGRY ANGST ANKLE ANNEX ANNOY ANNUL ANTIC ANVIL " +
+      "AORTA APART APING APPLE APPLY APRON APTER APTLY ARBOR ARCED ARDOR AREAS ARENA ARGUE ARIAS ARISE " +
+      "ARMED ARMOR AROMA AROSE ARRAY ARROW ARSON ASHED ASHEN ASHES ASIDE ASKED ASKEW ASPEN ASSES ASSET " +
+      "ATLAS ATOMS ATONE ATTIC AUDIO AUDIT AUNTS AURAL AURAS AUTOS AVAIL AVERT AVOID AVOWS AWAIT AWAKE " +
+      "AWARD AWARE AWFUL AWING AWOKE AXING AXIOM AXLES AZURE BABES BACKS BACON BADGE BADLY BAGEL BAGGY " +
+      "BAILS BAITS BAKED BAKER BAKES BALDS BALED BALES BALKS BALLS BALMS BALMY BANAL BANDS BANDY BANGS " +
+      "BANJO BANKS BARBS BARDS BARED BARER BARES BARGE BARKS BARNS BARON BASED BASER BASES BASIC BASIL " +
+      "BASIN BASIS BASKS BASTE BATCH BATHE BATHS BATON BAWDY BAWLS BAYED BAYOU BEACH BEADS BEADY BEAKS " +
+      "BEAMS BEANS BEARD BEARS BEAST BEATS BEECH BEEFS BEEFY BEERS BEETS BEFIT BEGAN BEGIN BEGUN BEIGE " +
+      "BEING BELCH BELIE BELLS BELLY BELOW BELTS BENCH BENDS BENTS BERET BERRY BERTH BESET BESTS BIBLE " +
+      "BIDES BIGOT BIKED BIKES BILLS BINDS BINGO BIPED BIRCH BIRDS BIRTH BISON BITES BLABS BLACK BLADE " +
+      "BLAME BLAND BLANK BLARE BLAST BLAZE BLEAK BLEAT BLEED BLEND BLESS BLIMP BLIND BLINK BLIPS BLISS " +
+      "BLITZ BLOBS BLOCK BLOCS BLOND BLOOD BLOOM BLOTS BLOWN BLOWS BLUED BLUER BLUES BLUFF BLUNT BLURB " +
+      "BLURS BLURT BLUSH BOARD BOARS BOAST BOATS BODED BODES BOGUS BOILS BOLTS BOMBS BONDS BONED BONES " +
+      "BONUS BOOBY BOOED BOOKS BOOMS BOONS BOORS BOOST BOOTH BOOTS BOOTY BOOZE BORED BORES BORNE BOSOM " +
+      "BOSSY BOTCH BOUGH BOUND BOUTS BOWED BOWEL BOWLS BOXED BOXER BOXES BRACE BRAGS BRAID BRAIN BRAKE " +
+      "BRAND BRASH BRASS BRATS BRAVE BRAVO BRAWL BRAWN BRAYS BREAD BREAK BREED BREWS BRIBE BRICK BRIDE " +
+      "BRIEF BRIMS BRINE BRING BRINK BRINY BRISK BROAD BROIL BROKE BROOD BROOK BROOM BROTH BROWN BROWS " +
+      "BRUNT BRUSH BRUTE BUCKS BUDDY BUDGE BUFFS BUGGY BUGLE BUILD BUILT BULBS BULGE BULKS BULKY BULLS " +
+      "BULLY BUMPS BUMPY BUNCH BUNKS BUNNY BUOYS BURLY BURNS BURNT BURPS BURRO BURRS BURST BUSED BUSES " +
+      "BUSHY BUSTS BUTTE BUTTS BUXOM BUYER BYTES BYWAY CABIN CABLE CACAO CACHE CACTI CADET CAGED CAGES " +
+      "CAGEY CAKED CAKES CALKS CALLS CALMS CALVE CAMEL CAMEO CAMPS CANAL CANDY CANED CANES CANNY CANOE " +
+      "CANON CAPED CAPER CAPES CARAT CARDS CARED CARES CARGO CAROL CARPS CARRY CARTS CARVE CASED CASES " +
+      "CASKS CASTE CASTS CATCH CATER CAULK CAUSE CAVED CAVES CAWED CEASE CEDAR CEDED CEDES CELLO CELLS " +
+      "CENTS CHAFE CHAFF CHAIN CHAIR CHALK CHAMP CHANT CHAOS CHAPS CHARM CHARS CHART CHASE CHASM CHATS " +
+      "CHEAP CHEAT CHECK CHEEK CHEEP CHEER CHEFS CHESS CHEST CHEWS CHEWY CHICK CHIDE CHIEF CHILD CHILI " +
+      "CHILL CHIME CHIMP CHINA CHINS CHIPS CHIRP CHOIR CHOKE CHOPS CHORD CHORE CHOSE CHOWS CHUCK CHUGS " +
+      "CHUMS CHUNK CHURN CHUTE CIDER CIGAR CINCH CIRCA CITED CITES CIVIC CIVIL CLACK CLAIM CLAMP CLAMS " +
+      "CLANG CLANK CLANS CLAPS CLASH CLASP CLASS CLAWS CLEAN CLEAR CLEAT CLEFS CLEFT CLERK CLICK CLIFF " +
+      "CLIMB CLIME CLING CLINK CLIPS CLOAK CLOCK CLODS CLOGS CLONE CLOSE CLOTH CLOTS CLOUD CLOUT CLOVE " +
+      "CLOWN CLUBS CLUCK CLUED CLUES CLUMP CLUNG COACH COALS COAST COATS COBRA COCKY COCOA CODED CODES " +
+      "COILS COINS COKED COKES COLDS COLIC COLON COLOR COLTS COMAS COMBS COMES COMET COMIC COMMA CONES " +
+      "COOED COOKS COOLS COOPS COPED COPES CORAL CORDS CORED CORES CORKS CORNS CORNY CORPS COSTS COUCH " +
+      "COUGH COULD COUNT COUPS COURT COVER COVES COVET COWED COWER COYER CRABS CRACK CRAFT CRAGS CRAMP " +
+      "CRAMS CRANE CRANK CRASH CRASS CRATE CRAVE CRAWL CRAZE CRAZY CREAK CREAM CREED CREEK CREEP CREPE " +
+      "CREPT CREST CREWS CRIBS CRIED CRIES CRIME CRISP CROAK CROCK CRONY CROOK CROON CROPS CROSS CROWD " +
+      "CROWN CROWS CRUDE CRUEL CRUMB CRUSH CRUST CRYPT CUBED CUBES CUBIC CUFFS CUING CULLS CULTS CURBS " +
+      "CURDS CURED CURES CURIO CURLS CURLY CURRY CURSE CURVE CUTER CYCLE CYNIC CYSTS CZARS DADDY DAILY " +
+      "DAIRY DAISY DALLY DAMES DAMNS DAMPS DANCE DANDY DARED DARES DARNS DARTS DATED DATES DATUM DAUBS " +
+      "DAUNT DAWNS DAZED DAZES DEALS DEALT DEANS DEARS DEATH DEBIT DEBTS DEBUG DEBUT DECAY DECKS DECOY " +
+      "DECRY DEEDS DEEMS DEEPS DEFER DEIFY DEIGN DEITY DELAY DELIS DELTA DELVE DEMON DENIM DENSE DENTS " +
+      "DEPOT DEPTH DESKS DETER DEVIL DIALS DIARY DICED DICES DIETS DIGIT DIKED DIKES DILLS DIMER DIMES " +
+      "DIMLY DINED DINER DINES DINGY DIRER DIRGE DIRTY DISCO DISCS DISKS DITCH DITTO DITTY DIVED DIVER " +
+      "DIVES DIZZY DOCKS DODGE DOERS DOGMA DOILY DOING DOLED DOLES DOLLS DOLLY DOMED DOMES DONOR DOOMS " +
+      "DOORS DOPED DOPES DOPEY DOSED DOSES DOTED DOTES DOUBT DOUGH DOUSE DOVES DOWDY DOWNS DOWNY DOWRY " +
+      "DOZED DOZEN DOZES DRABS DRAFT DRAGS DRAIN DRAMA DRANK DRAPE DRAWL DRAWN DRAWS DREAD DREAM DREGS " +
+      "DRESS DRIED DRIER DRIES DRIFT DRILL DRINK DRIPS DRIVE DROLL DRONE DROOL DROOP DROPS DROSS DROVE " +
+      "DROWN DRUGS DRUMS DRUNK DRYER DRYLY DUCKS DUCTS DUDED DUDES DUELS DUETS DUKES DULLS DULLY DUMMY " +
+      "DUMPS DUMPY DUNCE DUNES DUNGS DUNKS DUPED DUPES DUSKY DUSTS DUSTY DUVET DWARF DWELL DWELT DYING " +
+      "EAGER EAGLE EARLS EARLY EARNS EARTH EASED EASEL EASES EATEN EATER EAVES EBBED EBONY EDGED EDGER " +
+      "EDGES EDICT EDITS EERIE EGGED EIGHT EJECT EKING ELBOW ELDER ELECT ELEGY ELITE ELOPE ELUDE ELVES " +
+      "EMBED EMBER EMIRS EMITS EMPTY ENACT ENDED ENDOW ENEMA ENEMY ENJOY ENSUE ENTER ENTRY ENVOY EPICS " +
+      "EPOCH EQUAL EQUIP ERASE ERECT ERODE ERRED ERROR ERUPT ESSAY ETHER ETHIC ETHOS EVADE EVENS EVENT " +
+      "EVERY EVICT EVILS EVOKE EXACT EXALT EXAMS EXCEL EXERT EXILE EXIST EXITS EXPEL EXTOL EXTRA EXUDE " +
+      "EXULT FABLE FACED FACES FACET FACTS FADED FADES FAGOT FAILS FAINT FAIRS FAIRY FAITH FAKED FAKES " +
+      "FALLS FALSE FAMED FANCY FANGS FARCE FARED FARES FARMS FASTS FATAL FATED FATES FATTY FAULT FAUNA " +
+      "FAVOR FAWNS FAZED FAZES FEARS FEAST FEATS FECES FEEDS FEELS FEIGN FEINT FELLS FELON FELTS FENCE " +
+      "FENDS FERNS FERRY FETCH FETED FETID FETUS FEUDS FEVER FEWER FIBER FICHE FIELD FIEND FIERY FIFTH " +
+      "FIFTY FIGHT FILCH FILED FILES FILET FILLS FILLY FILMS FILMY FILTH FINAL FINCH FINDS FINED FINER " +
+      "FINES FIRED FIRES FIRMS FIRST FISHY FISTS FIVER FIVES FIXED FIXES FIZZY FLAGS FLAIL FLAIR FLAKE " +
+      "FLAKY FLAME FLANK FLAPS FLARE FLASH FLASK FLATS FLAWS FLEAS FLECK FLEES FLEET FLESH FLICK FLIED " +
+      "FLIER FLIES FLING FLINT FLIPS FLIRT FLITS FLOAT FLOCK FLOGS FLOOD FLOOR FLOPS FLORA FLOSS FLOUR " +
+      "FLOUT FLOWN FLOWS FLUES FLUFF FLUID FLUKE FLUNG FLUNK FLUSH FLUTE FOALS FOAMS FOAMY FOCAL FOCUS " +
+      "FOGGY FOILS FOIST FOLDS FOLKS FOLLY FONTS FOODS FOOLS FOOTS FORAY FORCE FORDS FORES FORGE FORGO " +
+      "FORKS FORMS FORTE FORTH FORTS FORTY FORUM FOULS FOUND FOUNT FOURS FOWLS FOXED FOXES FOYER FRAIL " +
+      "FRAME FRANC FRANK FRAUD FRAYS FREAK FREED FREER FREES FRESH FRETS FRIAR FRIED FRIES FRILL FRISK " +
+      "FROCK FROGS FROND FRONT FROST FROTH FROWN FROZE FRUIT FUDGE FUELS FULLS FULLY FUMED FUMES FUNDS " +
+      "FUNGI FUNNY FURLS FUROR FURRY FUSED FUSES FUSSY FUZZY GABLE GAILY GAINS GAITS GALAS GALES GALLS " +
+      "GAMED GAMER GAMES GAMMA GAMUT GANGS GAPED GAPES GARBS GASES GASPS GATED GATES GAUDY GAUGE GAUNT " +
+      "GAUZE GAVEL GAWKS GAWKY GAYER GAZED GAZES GEARS GEESE GELDS GENES GENIE GENII GENRE GENTS GENUS " +
+      "GERMS GHOST GHOUL GIANT GIBED GIBES GIDDY GIFTS GILDS GILLS GILTS GIMME GIRLS GIRTH GIVEN GIVES " +
+      "GLADE GLADS GLAND GLARE GLASS GLAZE GLEAM GLEAN GLENS GLIDE GLINT GLOAT GLOBE GLOOM GLORY GLOSS " +
+      "GLOVE GLOWS GLUED GLUES GLUTS GNARL GNASH GNATS GNAWS GNOME GOADS GOALS GOATS GODLY GOING GOLDS " +
+      "GOLFS GONER GONGS GOODS GOODY GOOEY GOOFS GOOFY GOONS GOOSE GORED GORES GORGE GOUGE GOURD GOWNS " +
+      "GRABS GRACE GRADE GRAFT GRAIN GRAMS GRAND GRANT GRAPE GRAPH GRASP GRASS GRATE GRAVE GRAVY GRAYS " +
+      "GRAZE GREAT GREED GREEN GREET GRIDS GRIEF GRILL GRIME GRIMY GRIND GRINS GRIPE GRIPS GRITS GROAN " +
+      "GROIN GROOM GROPE GROSS GROUP GROVE GROWL GROWN GROWS GRUBS GRUEL GRUFF GRUNT GUARD GUESS GUEST " +
+      "GUIDE GUILD GUILE GUILT GUISE GULCH GULFS GULLS GULLY GULPS GUMMY GUPPY GURUS GUSTS GUSTY GUYED " +
+      "HABIT HACKS HAILS HAIRS HAIRY HALED HALER HALES HALLS HALOS HALTS HALVE HANDS HANDY HANGS HAPPY " +
+      "HARDY HARED HAREM HARES HARKS HARMS HARPS HARRY HARSH HARTS HASTE HASTY HATCH HATED HATES HAULS " +
+      "HAUNT HAVEN HAVES HAVOC HAWKS HAYED HAZED HAZEL HAZES HEADS HEADY HEALS HEAPS HEARD HEARS HEART " +
+      "HEATH HEATS HEAVE HEAVY HEDGE HEEDS HEELS HEFTY HEIRS HELLO HELMS HELPS HENCE HERBS HERDS HERON " +
+      "HEWED HICKS HIDED HIDES HIGHS HIKED HIKER HIKES HILLS HILLY HILTS HINDS HINGE HINTS HIPPY HIRED " +
+      "HIRES HITCH HIVED HIVES HOARD HOBBY HOBOS HOCKS HOIST HOLDS HOLED HOLES HOLLY HOMED HOMES HOMEY " +
+      "HONED HONES HONEY HONKS HONOR HOODS HOOFS HOOKS HOOPS HOOTS HOPED HOPES HORDE HORNS HORNY HORSE " +
+      "HOSED HOSES HOSTS HOTEL HOTLY HOUND HOURS HOUSE HOVEL HOVER HOWLS HUFFS HUFFY HUGER HULKS HULLS " +
+      "HUMAN HUMID HUMOR HUMPS HUNCH HUNKS HUNTS HURLS HURRY HURTS HUSKS HUSKY HUTCH HYENA HYMNS ICIER " +
+      "ICING ICONS IDEAL IDEAS IDIOM IDIOT IDLED IDLER IDLES IDOLS IGLOO IMAGE IMPEL IMPLY INANE INCUR " +
+      "INDEX INEPT INERT INFER INFIX INKED INLAY INLET INNER INPUT INTER IOTAS IRATE IRKED IRONS IRONY " +
+      "ISLES ISSUE ITCHY ITEMS IVIES IVORY JACKS JADED JADES JAILS JAMBS JAUNT JAWED JEANS JEERS JELLS " +
+      "JELLY JERKS JERKY JESTS JETTY JEWEL JIBED JIBES JIFFY JILTS JOINS JOINT JOKED JOKER JOKES JOLLY " +
+      "JOLTS JOYED JUDGE JUICE JUICY JUMBO JUMPS JUMPY JUNKS JUNTA JUROR KARAT KAYAK KEELS KEENS KEEPS " +
+      "KEYED KHAKI KICKS KILLS KILNS KILOS KILTS KINDS KINGS KINKS KINKY KIOSK KITED KITES KITTY KIWIS " +
+      "KNACK KNEAD KNEED KNEEL KNEES KNELT KNIFE KNITS KNOBS KNOCK KNOLL KNOTS KNOWN KNOWS KOALA KUDOS " +
+      "LABEL LABOR LACED LACES LACKS LADED LADEN LADES LADLE LAGER LAIRS LAKES LAMBS LAMED LAMER LAMES " +
+      "LAMPS LANCE LANDS LANES LANKY LAPEL LAPSE LARDS LARGE LARKS LARVA LASER LASTS LATCH LATER LATEX " +
+      "LATHE LATHS LAUDS LAUGH LAWNS LAXER LAYER LEACH LEADS LEAFS LEAFY LEAKS LEAKY LEANS LEAPS LEAPT " +
+      "LEARN LEASE LEASH LEAST LEAVE LEDGE LEECH LEEKS LEERS LEERY LEFTS LEGAL LEMON LENDS LEPER LETUP " +
+      "LEVEE LEVEL LEVER LIARS LIBEL LICKS LIFTS LIGHT LIKED LIKEN LIKER LIKES LILAC LILTS LIMBO LIMBS " +
+      "LIMED LIMES LIMIT LIMPS LINED LINEN LINER LINES LINGO LINKS LIONS LISPS LISTS LITER LITHE LIVED " +
+      "LIVEN LIVER LIVES LIVID LLAMA LOADS LOAFS LOANS LOATH LOBBY LOBES LOCAL LOCKS LODGE LOFTS LOFTY " +
+      "LOGIC LOINS LOLLS LONGS LOOKS LOOMS LOONS LOONY LOOPS LOOSE LOOTS LOPED LOPES LORDS LORRY LOSER " +
+      "LOSES LOTUS LOUSE LOUSY LOVED LOVER LOVES LOWED LOWER LOWLY LOYAL LUCID LUCKS LUCKY LULLS LUMPS " +
+      "LUMPY LUNAR LUNCH LUNGE LUNGS LURCH LURED LURES LURID LURKS LUSTS LUSTY LUTES LYING LYMPH LYNCH " +
+      "LYRES LYRIC MACED MACES MACHO MADAM MADLY MAGIC MAIDS MAILS MAIMS MAINS MAIZE MAJOR MAKER MAKES " +
+      "MALES MALLS MALTS MAMAS MAMMA MANES MANGE MANGO MANGY MANIA MANIC MANLY MANOR MAPLE MARCH MARES " +
+      "MARIA MARKS MARRY MARSH MARTS MASKS MASON MASTS MATCH MATED MATES MATTE MAULS MAUVE MAXIM MAYBE " +
+      "MAYOR MAZES MEALS MEALY MEANS MEANT MEATS MEDAL MEDIA MEETS MELON MELTS MEMOS MENDS MENUS MEOWS " +
+      "MERCY MERES MERGE MERIT MERRY MESSY METAL METED METER METES METRO MEWED MIDST MIENS MIGHT MIKED " +
+      "MIKES MILES MILKS MILKY MILLS MIMED MIMES MIMIC MINCE MINDS MINED MINER MINES MINKS MINOR MINTS " +
+      "MINUS MIRED MIRES MIRTH MISER MISTS MISTY MITES MITTS MIXED MIXER MIXES MOANS MOATS MOCKS MODAL " +
+      "MODEL MODES MOIST MOLAR MOLDS MOLDY MOLES MOLTS MONEY MONKS MONTH MOODS MOODY MOOED MOONS MOORS " +
+      "MOOSE MOOTS MOPED MOPES MORAL MORNS MORON MOSSY MOTEL MOTHS MOTIF MOTOR MOTTO MOUND MOUNT MOURN " +
+      "MOUSE MOUSY MOUTH MOVED MOVER MOVES MOVIE MOWED MOWER MUCKS MUCUS MUDDY MUFFS MUGGY MULCH MULES " +
+      "MULLS MUMMY MUMPS MUNCH MURAL MURKY MUSED MUSES MUSHY MUSIC MUSTS MUSTY MUTED MUTER MUTES MUTTS " +
+      "MYTHS NAILS NAIVE NAKED NAMED NAMES NAPES NAPPY NASAL NASTY NATTY NAVAL NAVEL NEARS NECKS NEEDS " +
+      "NEEDY NEIGH NERVE NESTS NEVER NEWER NEWLY NEWSY NEWTS NICER NICHE NICKS NIECE NIFTY NIGHT NINES " +
+      "NINNY NINTH NIPPY NOBLE NOBLY NODES NOISE NOISY NOMAD NOOKS NOOSE NORMS NORTH NOSED NOSES NOTCH " +
+      "NOTED NOTES NOUNS NOVEL NUDER NUDES NUDGE NULLS NUMBS NURSE NUTTY NYLON NYMPH OARED OASES OASIS " +
+      "OATHS OBESE OBEYS OBOES OCCUR OCEAN OCTAL ODDER ODDLY ODORS OFFED OFFER OFTEN OGLED OGLES OGRES " +
+      "OILED OKAYS OKRAS OLDEN OLDER OLIVE OMEGA OMENS OMITS ONION ONSET OOZED OOZES OPALS OPENS OPERA " +
+      "OPIUM OPTED OPTIC ORALS ORBIT ORDER ORGAN OTHER OTTER OUGHT OUNCE OUSTS OUTDO OUTED OUTER OVALS " +
+      "OVARY OVENS OVERS OVERT OWING OWNED OWNER OXIDE OZONE PACED PACES PACKS PACTS PADDY PAGAN PAGED " +
+      "PAGER PAGES PAILS PAINS PAINT PAIRS PALED PALER PALES PALLS PALMS PANDA PANEL PANES PANGS PANIC " +
+      "PANSY PANTS PAPAL PAPAS PAPER PARCH PARED PARES PARKA PARKS PARSE PARTS PARTY PASTA PASTE PASTS " +
+      "PASTY PATCH PATES PATHS PATIO PATTY PAUSE PAVED PAVES PAWED PAWNS PAYED PAYER PEACE PEACH PEAKS " +
+      "PEALS PEARL PEARS PECAN PECKS PEDAL PEEKS PEELS PEEPS PEERS PEEVE PELTS PENAL PENCE PENDS PENNY " +
+      "PEONS PEONY PERCH PERIL PERKS PERKY PESKY PESTS PETAL PETER PETTY PHASE PHONE PHONY PHOTO PIANO " +
+      "PICKS PICKY PIECE PIERS PIETY PIKED PIKES PILED PILES PILLS PILOT PINCH PINED PINES PINKS PINTS " +
+      "PIOUS PIPED PIPES PIQUE PITCH PITHY PIVOT PIXIE PIZZA PLACE PLAID PLAIN PLANE PLANK PLANS PLANT " +
+      "PLATE PLAYS PLAZA PLEAD PLEAS PLEAT PLIED PLIES PLODS PLOPS PLOTS PLOWS PLOYS PLUCK PLUGS PLUMB " +
+      "PLUME PLUMP PLUMS PLUSH POACH POEMS POETS POINT POISE POKED POKER POKES POKEY POLAR POLED POLES " +
+      "POLIO POLKA POLLS POLYP PONDS POOLS POOPS POPPY PORCH PORED PORES PORTS POSED POSES POSTS POUCH " +
+      "POUND POURS POUTS POWER PRANK PRAWN PRAYS PREEN PRESS PREYS PRICE PRICK PRIDE PRIED PRIES PRIME " +
+      "PRIMP PRINT PRIOR PRISM PRIVY PRIZE PROBE PRODS PROMS PRONE PRONG PROOF PROPS PROSE PROUD PROVE " +
+      "PROWL PROWS PROXY PRUDE PRUNE PSALM PSYCH PUCKS PUDGY PUFFS PUFFY PUKED PUKES PULLS PULPS PULSE " +
+      "PUMAS PUMPS PUNCH PUNKS PUNTS PUPIL PUPPY PUREE PURER PURGE PURRS PURSE PUSHY PUTTS PUTTY PYRES " +
+      "QUACK QUAIL QUAKE QUALM QUARK QUART QUASH QUAYS QUEEN QUEER QUELL QUERY QUEST QUEUE QUICK QUIET " +
+      "QUILL QUILT QUIPS QUIRK QUITE QUITS QUOTA QUOTE RABBI RABID RACED RACER RACES RACKS RADAR RADII " +
+      "RADIO RAFTS RAGED RAGES RAIDS RAILS RAINS RAINY RAISE RAKED RAKES RALLY RAMPS RANCH RANGE RANKS " +
+      "RANTS RAPED RAPES RAPID RARED RARER RARES RASPS RATED RATES RATIO RATTY RAVED RAVEL RAVEN RAVES " +
+      "RAWER RAYON RAZED RAZES RAZOR REACH REACT READS READY REALM REALS REAMS REAPS REARS REBEL REBUT " +
+      "RECAP RECUR REDID REEDS REEFS REEKS REELS REFER REGAL REIGN REINS RELAX RELAY RELIC REMIT RENDS " +
+      "RENEW RENTS REPAY REPEL REPLY RESET RESIN RESTS RETCH RETRY REUSE REVEL REVUE RHINO RHYME RICED " +
+      "RICES RIDER RIDES RIDGE RIFER RIFLE RIFTS RIGHT RIGID RIGOR RILED RILES RINDS RINGS RINKS RINSE " +
+      "RIOTS RIPEN RIPER RISEN RISER RISES RISKS RISKY RITES RIVAL RIVER RIVET ROACH ROADS ROAMS ROARS " +
+      "ROAST ROBED ROBES ROBIN ROBOT ROCKS ROCKY RODEO ROGUE ROLES ROLLS ROMAN ROMPS ROOFS ROOKS ROOMS " +
+      "ROOMY ROOST ROOTS ROPED ROPES ROSES ROTOR ROUGE ROUGH ROUND ROUSE ROUTE ROUTS ROWDY ROWED ROYAL " +
+      "RUDDY RUDER RUFFS RUGBY RUING RUINS RULED RULER RULES RUMMY RUMOR RUMPS RUNES RUNGS RUNNY RUNTS " +
+      "RURAL RUSES RUSTS RUSTY SABER SACKS SADES SADLY SAFER SAFES SAGAS SAGER SAGES SAILS SAINT SALAD " +
+      "SALES SALLY SALON SALTS SALTY SALVE SANDS SANDY SANER SARIS SASSY SATIN SAUCE SAUCY SAUNA SAVED " +
+      "SAVER SAVES SAVOR SAVVY SAWED SCABS SCALD SCALE SCALP SCALY SCANS SCANT SCARE SCARF SCARS SCARY " +
+      "SCENE SCENT SCOFF SCOLD SCOOP SCOOT SCOPE SCORE SCORN SCOUR SCOUT SCOWL SCRAM SCRAP SCREW SCRUB " +
+      "SCUFF SCUMS SEALS SEAMS SEARS SEATS SECTS SEDAN SEEDS SEEDY SEEKS SEEMS SEEPS SEIZE SELLS SEMEN " +
+      "SENDS SENSE SERUM SERVE SEVEN SEVER SEWED SEWER SEXED SEXES SHACK SHADE SHADY SHAFT SHAKE SHAKY " +
+      "SHALL SHAME SHAMS SHAPE SHARE SHARK SHARP SHAVE SHAWL SHEAF SHEAR SHEDS SHEEN SHEEP SHEER SHEET " +
+      "SHELF SHELL SHIED SHIES SHIFT SHINE SHINS SHINY SHIPS SHIRE SHIRK SHIRT SHOAL SHOCK SHOES SHONE " +
+      "SHOOK SHOOS SHOOT SHOPS SHORE SHORT SHOTS SHOUT SHOVE SHOWN SHOWS SHOWY SHRED SHREW SHRUB SHRUG " +
+      "SHUCK SHUNS SHUNT SHUTS SHYER SICKS SIDED SIDES SIDLE SIEGE SIEVE SIFTS SIGHS SIGHT SIGMA SIGNS " +
+      "SILKS SILLS SILLY SILOS SILTS SINCE SINEW SINGE SINGS SINKS SINUS SIRED SIREN SIRES SISSY SITED " +
+      "SITES SIXES SIXTH SIXTY SIZED SIZER SIZES SKATE SKEIN SKEWS SKIDS SKIED SKIES SKILL SKIMP SKIMS " +
+      "SKINS SKIPS SKIRT SKITS SKULK SKULL SKUNK SLABS SLACK SLAIN SLAKE SLAMS SLANG SLANT SLAPS SLASH " +
+      "SLATE SLATS SLAVE SLAYS SLEDS SLEEK SLEEP SLEET SLEPT SLEWS SLICE SLICK SLIDE SLIER SLIME SLIMS " +
+      "SLIMY SLING SLINK SLIPS SLITS SLOBS SLOGS SLOPE SLOPS SLOSH SLOTH SLOTS SLOWS SLUGS SLUMP SLUMS " +
+      "SLUNG SLUNK SLURS SLUSH SLYLY SMACK SMALL SMART SMASH SMEAR SMELL SMELT SMILE SMIRK SMITE SMITH " +
+      "SMOCK SMOKE SMOKY SMOTE SMUTS SNACK SNAGS SNAIL SNAKE SNAPS SNARE SNARL SNEAK SNEER SNIDE SNIFF " +
+      "SNIPE SNIPS SNOBS SNOOP SNORE SNORT SNOTS SNOUT SNOWS SNOWY SNUBS SNUFF SNUGS SOAKS SOAPS SOAPY " +
+      "SOARS SOBER SOCKS SODAS SOFAS SOGGY SOILS SOLAR SOLED SOLES SOLID SOLOS SOLVE SONGS SONIC SOOTY " +
+      "SORER SORES SORRY SORTS SOULS SOUND SOUPS SOURS SOUTH SOWED SPACE SPADE SPANK SPANS SPARE SPARK " +
+      "SPARS SPASM SPATE SPATS SPAWN SPAYS SPEAK SPEAR SPECK SPEED SPELL SPEND SPENT SPERM SPEWS SPICE " +
+      "SPICY SPIED SPIES SPIKE SPILL SPINE SPINS SPIRE SPITE SPITS SPLAT SPLIT SPOIL SPOKE SPOOF SPOOK " +
+      "SPOOL SPOON SPORE SPORT SPOTS SPOUT SPRAY SPREE SPRIG SPUDS SPUNK SPURN SPURS SPURT SQUAD SQUAT " +
+      "SQUID STABS STACK STAFF STAGE STAGS STAID STAIN STAIR STAKE STALE STALK STALL STAMP STAND STANK " +
+      "STARE STARK STARS START STATE STAVE STAYS STEAK STEAL STEAM STEEL STEEP STEER STEMS STEPS STERN " +
+      "STEWS STICK STIFF STILL STING STINK STINT STIRS STOCK STOKE STOLE STOMP STONE STONY STOOD STOOL " +
+      "STOOP STOPS STORE STORK STORM STORY STOUT STOVE STOWS STRAP STRAW STRAY STREW STRIP STRUM STRUT " +
+      "STUBS STUCK STUDS STUDY STUFF STUMP STUNG STUNK STUNS STUNT STYLE SUAVE SUCKS SUEDE SUGAR SUING " +
+      "SUITE SUITS SULKS SULKY SUNNY SUNUP SUPER SURER SURFS SURGE SURLY SWABS SWAMP SWANS SWAPS SWARM " +
+      "SWATS SWAYS SWEAR SWEAT SWEEP SWEET SWELL SWEPT SWIFT SWIGS SWILL SWIMS SWINE SWING SWIPE SWIRL " +
+      "SWISH SWOON SWOOP SWORD SWORE SWORN SWUNG SYRUP TABBY TABLE TABOO TACIT TACKS TACKY TACOS TAILS " +
+      "TAINT TAKEN TAKER TAKES TALES TALKS TALLY TALON TAMED TAMER TAMES TANGO TANGS TANKS TAPED TAPER " +
+      "TAPES TARDY TARRY TARTS TASKS TASTE TASTY TATTY TAUNT TAWNY TAXED TAXES TAXIS TEACH TEAKS TEAMS " +
+      "TEARS TEASE TEATS TEEMS TEENS TEETH TELLS TEMPO TEMPT TENDS TENET TENOR TENSE TENTH TENTS TEPEE " +
+      "TEPID TERMS TERSE TESTS TEXTS THANK THAWS THEFT THEIR THEME THERE THESE THETA THICK THIEF THIGH " +
+      "THING THINK THINS THIRD THONG THORN THOSE THOUS THREE THREW THROB THROW THUDS THUGS THUMB THUMP " +
+      "THYME TIARA TICKS TIDAL TIDED TIDES TIERS TIFFS TIGER TIGHT TILDE TILED TILES TILLS TILTS TIMED " +
+      "TIMER TIMES TIMID TINGE TINGS TINNY TINTS TIPSY TIRED TIRES TITLE TOADS TOAST TODAY TOGAS TOILS " +
+      "TOKEN TOLLS TOMBS TOMES TONAL TONED TONES TONGS TONIC TONNE TOOLS TOOTH TOOTS TOPAZ TOPIC TORCH " +
+      "TORSO TOTAL TOTED TOTEM TOTES TOUCH TOUGH TOURS TOUTS TOWED TOWEL TOWER TOWNS TOXIC TOXIN TOYED " +
+      "TRACE TRACK TRACT TRADE TRAIL TRAIN TRAIT TRAMP TRAPS TRASH TRAWL TRAYS TREAD TREAT TREED TREES " +
+      "TREKS TREND TRIAL TRIBE TRICK TRIED TRIES TRILL TRIMS TRIOS TRIPE TRIPS TRITE TROLL TROOP TROTS " +
+      "TROUT TRUCE TRUCK TRUED TRUER TRUES TRULY TRUMP TRUNK TRUST TRUTH TUBAS TUBED TUBES TUCKS TUFTS " +
+      "TULIP TUMMY TUMOR TUNAS TUNED TUNER TUNES TUNIC TURFS TURNS TUSKS TUTOR TWANG TWEAK TWEED TWEET " +
+      "TWICE TWIGS TWINE TWINS TWIRL TWIST TYING TYPED TYPES UDDER ULCER ULTRA UNCLE UNCUT UNDER UNDID " +
+      "UNDUE UNFIT UNIFY UNION UNITE UNITS UNITY UNMAN UNSAY UNSET UNTIE UNTIL UPEND UPPED UPPER UPSET " +
+      "URBAN URGED URGES URINE USAGE USERS USHER USING USUAL USURP UTERI UTTER VAGUE VALET VALID VALOR " +
+      "VALUE VALVE VANES VAPOR VASES VASTS VAULT VEERS VEILS VEINS VENDS VENOM VENTS VENUE VERBS VERGE " +
+      "VERSE VERVE VESTS VEXED VEXES VIALS VICAR VICED VICES VIDEO VIEWS VIGIL VIGOR VILER VILLA VINES " +
+      "VINYL VIOLA VIPER VIRAL VIRUS VISAS VISED VISES VISIT VISOR VISTA VITAL VIVID VOCAL VODKA VOGUE " +
+      "VOICE VOIDS VOLTS VOMIT VOTED VOTER VOTES VOUCH VOWED VOWEL VYING WADED WADES WAFER WAFTS WAGED " +
+      "WAGER WAGES WAGON WAIFS WAILS WAIST WAITS WAIVE WAKED WAKEN WAKES WALKS WALLS WALTZ WANDS WANED " +
+      "WANES WANTS WARDS WARMS WARNS WARPS WARTS WASPS WASTE WATCH WATER WATTS WAVED WAVER WAVES WAXED " +
+      "WAXES WEANS WEARS WEARY WEAVE WEDGE WEEDS WEEDY WEEKS WEEPS WEEST WEIGH WEIRD WELDS WELLS WELTS " +
+      "WHACK WHALE WHARF WHATS WHEAT WHEEL WHENS WHERE WHETS WHICH WHIFF WHILE WHIMS WHINE WHIPS WHIRL " +
+      "WHIRS WHISK WHITE WHOLE WHOOP WHOSE WICKS WIDEN WIDER WIDOW WIDTH WIELD WILDS WILLS WILTS WINCE " +
+      "WINCH WINDS WINDY WINED WINES WINGS WINKS WIPED WIPER WIPES WIRED WIRES WISER WISES WISPS WISPY " +
+      "WITCH WITTY WIVES WOKEN WOLFS WOMAN WOMBS WOMEN WOODS WOODY WOOED WOOFS WORDS WORDY WORKS WORLD " +
+      "WORMS WORRY WORSE WORST WORTH WOULD WOUND WOVEN WOWED WRAPS WRATH WREAK WRECK WRENS WREST WRING " +
+      "WRIST WRITE WRITS WRONG WROTE WRUNG WRYER YACHT YANKS YARDS YARNS YAWNS YEARN YEARS YEAST YELLS " +
+      "YELPS YESES YIELD YODEL YOKED YOKEL YOKES YOLKS YOUNG YOURS YOUTH YOWLS ZEBRA ZEROS ZESTS ZINCS " +
+      "ZONED ZONES ZOOMS"
+    ).split(" ");
+    const VALID_GUESSES = new Set((
+      "AAHED AALII AARGH ABACA ABACI ABACK ABAFT ABAKA ABAMP ABASE ABASH ABATE ABBAS ABBES ABBEY ABBOT " +
+      "ABEAM ABELE ABETS ABHOR ABIDE ABLER ABLES ABMHO ABODE ABOHM ABOIL ABOMA ABOON ABORT ABOUT ABOVE " +
+      "ABRIS ABUSE ABUTS ABUZZ ABYES ABYSM ABYSS ACARI ACERB ACETA ACHED ACHES ACHOO ACIDS ACIDY ACING " +
+      "ACINI ACKEE ACMES ACMIC ACNED ACNES ACOCK ACOLD ACORN ACRED ACRES ACRID ACTED ACTIN ACTOR ACUTE " +
+      "ACYLS ADAGE ADAPT ADDAX ADDED ADDER ADDLE ADEEM ADEPT ADIEU ADIOS ADITS ADMAN ADMEN ADMIN ADMIT " +
+      "ADMIX ADOBE ADOBO ADOPT ADORE ADORN ADOWN ADOZE ADULT ADUNC ADUST ADYTA ADZES AECIA AEDES AEGIS " +
+      "AEONS AERIE AFARS AFFIX AFIRE AFOOT AFORE AFOUL AFRIT AFTER AGAIN AGAMA AGAPE AGARS AGATE AGAVE " +
+      "AGAZE AGENE AGENT AGERS AGGER AGGIE AGGRO AGHAS AGILE AGING AGIOS AGISM AGIST AGLEE AGLET AGLEY " +
+      "AGLOW AGMAS AGONE AGONS AGONY AGORA AGREE AGRIA AGUES AHEAD AHOLD AHULL AIDED AIDER AIDES AILED " +
+      "AIMED AIMER AIOLI AIRED AIRER AIRNS AIRTH AIRTS AISLE AITCH AIVER AJIVA AJUGA AKEES AKELA AKENE " +
+      "ALACK ALAMO ALAND ALANE ALANG ALANS ALANT ALARM ALARY ALATE ALBAS ALBUM ALCID ALDER ALDOL ALECS " +
+      "ALEFS ALEPH ALERT ALFAS ALGAE ALGAL ALGAS ALGID ALGIN ALGOR ALGUM ALIAS ALIBI ALIEN ALIFS ALIGN " +
+      "ALIKE ALINE ALIST ALIVE ALIYA ALKYD ALKYL ALLAY ALLEE ALLEY ALLOD ALLOT ALLOW ALLOY ALLYL ALMAH " +
+      "ALMAS ALMEH ALMES ALMUD ALMUG ALOES ALOFT ALOHA ALOIN ALONE ALONG ALOOF ALOUD ALPHA ALTAR ALTER " +
+      "ALTHO ALTOS ALULA ALUMS ALWAY AMAHS AMAIN AMASS AMAZE AMBER AMBIT AMBLE AMBOS AMBRY AMEBA AMEER " +
+      "AMEND AMENS AMENT AMIAS AMICE AMICI AMIDE AMIDO AMIDS AMIES AMIGA AMIGO AMINE AMINO AMINS AMIRS " +
+      "AMISS AMITY AMMOS AMNIA AMNIC AMOKS AMOLE AMONG AMORT AMOUR AMPLE AMPLY AMPUL AMUCK AMUSE AMYLS " +
+      "ANCON ANEAR ANELE ANENT ANGAS ANGEL ANGER ANGLE ANGRY ANGST ANILE ANILS ANIMA ANIME ANIMI ANION " +
+      "ANISE ANKHS ANKLE ANKUS ANLAS ANNAL ANNAS ANNEX ANNOY ANNUL ANOAS ANODE ANOLE ANOMY ANSAE ANTAE " +
+      "ANTAS ANTED ANTES ANTIC ANTIS ANTRA ANTRE ANTSY ANVIL AORTA APACE APART APEAK APEEK APERS APERY " +
+      "APHID APHIS APIAN APING APISH APNEA APODS APORT APPAL APPEL APPLE APPLY APRES APRON APSES APSIS " +
+      "APTER APTLY AQUAE AQUAS ARAKS ARBOR ARCED ARCUS ARDEB ARDOR AREAE AREAL AREAS ARECA AREIC ARENA " +
+      "ARETE ARGAL ARGIL ARGLE ARGOL ARGON ARGOT ARGUE ARGUS ARHAT ARIAS ARIEL ARILS ARISE ARLES ARMED " +
+      "ARMER ARMET ARMOR AROID AROMA AROSE ARPEN ARRAS ARRAY ARRIS ARROW ARSES ARSIS ARSON ARTAL ARTEL " +
+      "ARTSY ARUMS ARVAL ARVOS ARYLS ASANA ASCOT ASCUS ASDIC ASHED ASHEN ASHES ASIDE ASKED ASKER ASKEW " +
+      "ASKOI ASKOS ASPEN ASPER ASPIC ASPIS ASSAI ASSAY ASSES ASSET ASTER ASTIR ASYLA ATAPS ATAXY ATILT " +
+      "ATLAS ATMAN ATMAS ATOLL ATOMS ATOMY ATONE ATONY ATOPY ATRIA ATRIP ATTAR ATTIC AUDAD AUDIO AUDIT " +
+      "AUGER AUGHT AUGUR AULIC AUNTS AUNTY AURAE AURAL AURAR AURAS AUREI AURES AURIC AURIS AURUM AUTOS " +
+      "AUXIN AVAIL AVANT AVAST AVENS AVERS AVERT AVGAS AVIAN AVION AVISO AVOID AVOWS AWAIT AWAKE AWARD " +
+      "AWARE AWASH AWFUL AWING AWNED AWOKE AWOLS AXELS AXIAL AXILE AXILS AXING AXIOM AXION AXITE AXLED " +
+      "AXLES AXMAN AXMEN AXONE AXONS AYAHS AYINS AZANS AZIDE AZIDO AZINE AZLON AZOIC AZOLE AZONS AZOTE " +
+      "AZOTH AZURE BAAED BAALS BABAS BABEL BABES BABKA BABOO BABUL BABUS BACCA BACKS BACON BADDY BADGE " +
+      "BADLY BAFFS BAFFY BAGEL BAGES BAGGY BAHTS BAILS BAIRN BAITH BAITS BAIZA BAIZE BAKED BAKER BAKES " +
+      "BALAS BALDS BALDY BALED BALER BALES BALKS BALKY BALLS BALLY BALMS BALMY BALSA BANAL BANCO BANDS " +
+      "BANDY BANED BANES BANGS BANJO BANKS BANNS BANTY BARBE BARBS BARDE BARDS BARED BARER BARES BARFS " +
+      "BARGE BARIC BARKS BARKY BARMS BARMY BARNS BARNY BARON BARRE BARYE BASAL BASED BASER BASES BASIC " +
+      "BASIL BASIN BASIS BASKS BASSI BASSO BASSY BASTE BASTS BATCH BATED BATES BATHE BATHS BATIK BATON " +
+      "BATTS BATTU BATTY BAUDS BAULK BAWDS BAWDY BAWLS BAWTY BAYED BAYOU BAZAR BAZOO BEACH BEADS BEADY " +
+      "BEAKS BEAKY BEAMS BEAMY BEANO BEANS BEARD BEARS BEAST BEATS BEAUS BEAUT BEAUX BEBOP BECAP BECKS " +
+      "BEDEL BEDEW BEDIM BEECH BEEFS BEEFY BEEPS BEERS BEERY BEETS BEFIT BEFOG BEGAN BEGAT BEGET BEGIN " +
+      "BEGOT BEGUM BEGUN BEIGE BEIGY BEING BELAY BELCH BELGA BELIE BELLE BELLS BELLY BELOW BELTS BEMAS " +
+      "BEMIX BENCH BENDS BENDY BENES BENNE BENNI BENNY BENTS BERET BERGS BERME BERMS BERRY BERTH BERYL " +
+      "BESET BESOM BESOT BESTS BETAS BETEL BETHS BETON BETTA BEVEL BEVOR BEWIG BEZEL BEZIL BHANG BHOOT " +
+      "BHUTS BIALI BIALY BIBBS BIBLE BICEP BICES BIDDY BIDED BIDER BIDES BIDET BIELD BIERS BIFFS BIFFY " +
+      "BIFID BIGHT BIGLY BIGOT BIJOU BIKED BIKER BIKES BIKIE BILBO BILES BILGE BILGY BILKS BILLS BILLY " +
+      "BIMAH BIMAS BIMBO BINAL BINDI BINDS BINES BINGE BINGO BINIT BINTS BIOME BIONT BIOTA BIPED BIPOD " +
+      "BIRCH BIRDS BIRKS BIRLE BIRLS BIRRS BIRSE BIRTH BISES BISKS BISON BITCH BITER BITES BITSY BITTS " +
+      "BITTY BIZES BLABS BLACK BLADE BLAHS BLAIN BLAME BLAMS BLAND BLANK BLARE BLASE BLAST BLATE BLATS " +
+      "BLAWN BLAWS BLAZE BLEAK BLEAR BLEAT BLEBS BLEED BLEEP BLEND BLENT BLESS BLEST BLETS BLIMP BLIMY " +
+      "BLIND BLINI BLINK BLIPS BLISS BLITE BLITZ BLOAT BLOBS BLOCK BLOCS BLOKE BLOND BLOOD BLOOM BLOOP " +
+      "BLOTS BLOWN BLOWS BLOWY BLUBS BLUED BLUER BLUES BLUET BLUEY BLUFF BLUME BLUNT BLURB BLURS BLURT " +
+      "BLUSH BLYPE BOARD BOARS BOART BOAST BOATS BOBBY BOCCE BOCCI BOCHE BOCKS BODED BODES BOFFO BOFFS " +
+      "BOGAN BOGEY BOGGY BOGIE BOGLE BOGUS BOHEA BOILS BOING BOITE BOLAR BOLAS BOLDS BOLES BOLLS BOLOS " +
+      "BOLTS BOLUS BOMBE BOMBS BONDS BONED BONER BONES BONEY BONGO BONGS BONKS BONNE BONNY BONUS BONZE " +
+      "BOOBS BOOBY BOOED BOOGY BOOKS BOOMS BOOMY BOONS BOORS BOOST BOOTH BOOTS BOOTY BOOZE BOOZY BORAL " +
+      "BORAS BORAX BORED BORER BORES BORIC BORNE BORON BORTS BORTY BORTZ BOSKS BOSKY BOSOM BOSON BOSSY " +
+      "BOSUN BOTAS BOTCH BOTEL BOTHY BOTTS BOUGH BOULE BOUND BOURG BOURN BOUSE BOUSY BOUTS BOVID BOWED " +
+      "BOWEL BOWER BOWLS BOWSE BOXED BOXER BOXES BOYAR BOYLA BOYOS BOZOS BRACE BRACH BRACT BRADS BRAES " +
+      "BRAGS BRAID BRAIL BRAIN BRAKE BRAKY BRAND BRANK BRANS BRANT BRASH BRASS BRATS BRAVA BRAVE BRAVI " +
+      "BRAVO BRAWL BRAWN BRAWS BRAXY BRAYS BRAZA BRAZE BREAD BREAK BREAM BREDE BREED BREES BRENS BRENT " +
+      "BREVE BREWS BRIAR BRIBE BRICK BRIDE BRIEF BRIER BRIES BRIGS BRILL BRIMS BRINE BRING BRINK BRINS " +
+      "BRINY BRIOS BRISK BRITS BRITT BROAD BROCK BROIL BROKE BROME BROMO BRONC BROOD BROOK BROOM BROOS " +
+      "BROSE BROSY BROTH BROWN BROWS BRUGH BRUIN BRUIT BRUME BRUNT BRUSH BRUSK BRUTE BUBAL BUBBY BUCKO " +
+      "BUCKS BUDDY BUDGE BUFFI BUFFO BUFFS BUFFY BUGGY BUGLE BUHLS BUHRS BUILD BUILT BULBS BULGE BULGY " +
+      "BULKS BULKY BULLA BULLS BULLY BUMFS BUMPH BUMPS BUMPY BUNCH BUNCO BUNDS BUNDT BUNGS BUNKO BUNKS " +
+      "BUNNS BUNNY BUNTS BUNYA BUOYS BURAN BURAS BURBS BURDS BURET BURGH BURGS BURIN BURKE BURLS BURLY " +
+      "BURNS BURNT BURPS BURRO BURRS BURRY BURSA BURSE BURST BUSBY BUSED BUSES BUSHY BUSKS BUSTS BUSTY " +
+      "BUTCH BUTEO BUTLE BUTTE BUTTS BUTTY BUTUT BUTYL BUXOM BUYER BWANA BYLAW BYRES BYRLS BYSSI BYTES " +
+      "BYWAY CABAL CABBY CABER CABIN CABLE CABOB CACAO CACAS CACHE CACTI CADDY CADES CADET CADGE CADGY " +
+      "CADIS CADRE CAECA CAFES CAFFS CAGED CAGER CAGES CAGEY CAHOW CAIDS CAINS CAIRD CAIRN CAJON CAKED " +
+      "CAKES CAKEY CALFS CALIF CALIX CALKS CALLA CALLS CALMS CALVE CALYX CAMAS CAMEL CAMEO CAMES CAMPI " +
+      "CAMPO CAMPS CAMPY CANAL CANDY CANED CANER CANES CANID CANNA CANNY CANOE CANON CANSO CANST CANTO " +
+      "CANTS CANTY CAPED CAPER CAPES CAPHS CAPON CAPOS CAPUT CARAT CARBO CARBS CARDS CARED CARER CARES " +
+      "CARET CAREX CARGO CARKS CARLE CARLS CARNS CARNY CAROB CAROL CAROM CARPI CARPS CARRS CARRY CARSE " +
+      "CARTE CARTS CARVE CASAS CASED CASES CASKS CASKY CASTE CASTS CASUS CATCH CATER CATES CATTY CAULD " +
+      "CAULK CAULS CAUSE CAVED CAVER CAVES CAVIE CAVIL CAWED CEASE CEBID CECAL CECUM CEDAR CEDED CEDER " +
+      "CEDES CEDIS CEIBA CEILS CELEB CELLA CELLI CELLO CELLS CELOM CELTS CENSE CENTO CENTS CEORL CEPES " +
+      "CERCI CERED CERES CERIA CERIC CEROS CESTA CESTI CETES CHADS CHAFE CHAFF CHAIN CHAIR CHALK CHAMP " +
+      "CHAMS CHANG CHANT CHAOS CHAPE CHAPS CHAPT CHARD CHARE CHARK CHARM CHARR CHARS CHART CHARY CHASE " +
+      "CHASM CHATS CHAWS CHAYS CHEAP CHEAT CHECK CHEEK CHEEP CHEER CHEFS CHELA CHEMO CHERT CHESS CHEST " +
+      "CHETH CHEVY CHEWS CHEWY CHIAO CHIAS CHICK CHICO CHICS CHIDE CHIEF CHIEL CHILD CHILE CHILI CHILL " +
+      "CHIMB CHIME CHIMP CHINA CHINE CHINK CHINO CHINS CHIPS CHIRK CHIRM CHIRO CHIRP CHIRR CHITS CHIVE " +
+      "CHIVY CHOCK CHOIR CHOKE CHOKY CHOLO CHOMP CHOOK CHOPS CHORD CHORE CHOSE CHOTT CHOWS CHUBS CHUCK " +
+      "CHUFA CHUFF CHUGS CHUMP CHUMS CHUNK CHURL CHURN CHURR CHUTE CHYLE CHYME CIBOL CIDER CIGAR CILIA " +
+      "CIMEX CINCH CINES CIONS CIRCA CIRES CIRRI CISCO CISSY CISTS CITED CITER CITES CIVET CIVIC CIVIE " +
+      "CIVIL CIVVY CLACH CLACK CLADE CLADS CLAGS CLAIM CLAMP CLAMS CLANG CLANK CLANS CLAPS CLAPT CLARO " +
+      "CLARY CLASH CLASP CLASS CLAST CLAVE CLAVI CLAWS CLAYS CLEAN CLEAR CLEAT CLEEK CLEFS CLEFT CLEPE " +
+      "CLEPT CLERK CLEWS CLICK CLIFF CLIFT CLIMB CLIME CLINE CLING CLINK CLIPS CLIPT CLOAK CLOCK CLODS " +
+      "CLOGS CLOMB CLOMP CLONE CLONK CLONS CLOOT CLOPS CLOSE CLOTH CLOTS CLOUD CLOUR CLOUT CLOVE CLOWN " +
+      "CLOYS CLOZE CLUBS CLUCK CLUED CLUES CLUMP CLUNG CLUNK COACH COACT COALA COALS COALY COAPT COAST " +
+      "COATI COATS COBBS COBBY COBIA COBLE COBRA COCAS COCCI COCKS COCKY COCOA COCOS CODAS CODEC CODED " +
+      "CODEN CODER CODES CODEX CODON COEDS COFFS COGON COHOG COHOS COIFS COIGN COILS COINS COIRS COKED " +
+      "COKES COLAS COLDS COLED COLES COLIC COLIN COLLY COLOG COLON COLOR COLTS COLZA COMAE COMAL COMAS " +
+      "COMBE COMBO COMBS COMER COMES COMET COMFY COMIC COMIX COMMA COMMY COMPO COMPS COMPT COMTE CONCH " +
+      "CONDO CONED CONES CONEY CONGA CONGE CONGO CONIC CONIN CONKS CONKY CONNS CONTE CONTO CONUS COOCH " +
+      "COOED COOEE COOER COOEY COOFS COOKS COOKY COOLS COOLY COOMB COONS COOPS COOPT COOTS COPAL COPED " +
+      "COPEN COPER COPES COPRA COPSE CORAL CORBY CORDS CORED CORER CORES CORGI CORIA CORKS CORKY CORMS " +
+      "CORNS CORNU CORNY CORPS CORSE COSEC COSES COSET COSEY COSIE COSTA COSTS COTAN COTED COTES COTTA " +
+      "COUCH COUDE COUGH COULD COUNT COUPE COUPS COURT COUTH COVED COVEN COVER COVES COVET COVEY COVIN " +
+      "COWED COWER COWLS COWRY COXAE COXAL COXED COXES COYED COYER COYLY COYPU COZEN COZES COZEY COZIE " +
+      "CRAAL CRABS CRACK CRAFT CRAGS CRAKE CRAMP CRAMS CRANE CRANK CRAPE CRAPS CRASH CRASS CRATE CRAVE " +
+      "CRAWL CRAWS CRAZE CRAZY CREAK CREAM CREDO CREED CREEK CREEL CREEP CREME CREPE CREPT CREPY CRESS " +
+      "CREST CREWS CRIBS CRICK CRIED CRIER CRIES CRIME CRIMP CRIPE CRISP CROAK CROCI CROCK CROCS CROFT " +
+      "CRONE CRONY CROOK CROON CROPS CRORE CROSS CROUP CROWD CROWN CROWS CROZE CRUCK CRUDE CRUDS CRUEL " +
+      "CRUET CRUMB CRUMP CRUOR CRURA CRUSE CRUSH CRUST CRWTH CRYPT CUBBY CUBEB CUBED CUBER CUBES CUBIC " +
+      "CUBIT CUDDY CUFFS CUIFS CUING CUISH CUKES CULCH CULET CULEX CULLS CULLY CULMS CULPA CULTI CULTS " +
+      "CUMIN CUNTS CUPEL CUPID CUPPA CUPPY CURBS CURCH CURDS CURDY CURED CURER CURES CURET CURFS CURIA " +
+      "CURIE CURIO CURLS CURLY CURNS CURRS CURRY CURSE CURST CURVE CURVY CUSEC CUSHY CUSKS CUSPS CUSSO " +
+      "CUTCH CUTER CUTES CUTEY CUTIE CUTIN CUTIS CUTTY CUTUP CYANO CYANS CYCAD CYCAS CYCLE CYCLO CYDER " +
+      "CYLIX CYMAE CYMAR CYMAS CYMES CYMOL CYNIC CYSTS CYTON CZARS DACES DACHA DADAS DADDY DADOS DAFFS " +
+      "DAFFY DAGGA DAGOS DAHLS DAILY DAIRY DAISY DALES DALLY DAMAN DAMAR DAMES DAMNS DAMPS DANCE DANDY " +
+      "DANGS DANIO DARBS DARED DARER DARES DARIC DARKS DARKY DARNS DARTS DASHI DASHY DATED DATER DATES " +
+      "DATOS DATTO DATUM DAUBE DAUBS DAUBY DAUNT DAUTS DAVEN DAVIT DAWED DAWEN DAWKS DAWNS DAWTS DAZED " +
+      "DAZES DEADS DEAIR DEALS DEALT DEANS DEARS DEARY DEASH DEATH DEAVE DEBAR DEBIT DEBTS DEBUG DEBUT " +
+      "DEBYE DECAF DECAL DECAY DECKS DECOR DECOS DECOY DECRY DEDAL DEEDS DEEDY DEEMS DEEPS DEERS DEETS " +
+      "DEFAT DEFER DEFIS DEFOG DEGAS DEGUM DEICE DEIFY DEIGN DEILS DEISM DEIST DEITY DEKED DEKES DEKKO " +
+      "DELAY DELED DELES DELFS DELFT DELIS DELLS DELLY DELTA DELVE DEMES DEMIT DEMOB DEMON DEMOS DEMUR " +
+      "DENES DENIM DENSE DENTS DEOXY DEPOT DEPTH DERAT DERAY DERBY DERMA DERMS DERRY DESEX DESKS DETER " +
+      "DETOX DEUCE DEVAS DEVEL DEVIL DEVON DEWAN DEWAR DEWAX DEWED DEXES DEXIE DHAKS DHALS DHOBI DHOLE " +
+      "DHOTI DHOWS DHUTI DIALS DIARY DIAZO DICED DICER DICES DICEY DICKS DICKY DICOT DICTA DICTY DIDIE " +
+      "DIDOS DIDST DIENE DIETS DIGHT DIGIT DIKED DIKER DIKES DIKEY DILDO DILLS DILLY DIMER DIMES DIMLY " +
+      "DINAR DINED DINER DINES DINGE DINGO DINGS DINGY DINKS DINKY DINTS DIODE DIOLS DIPPY DIPSO DIRER " +
+      "DIRGE DIRKS DIRLS DIRTS DIRTY DISCI DISCO DISCS DISHY DISKS DISME DITAS DITCH DITES DITSY DITTO " +
+      "DITTY DITZY DIVAN DIVAS DIVED DIVER DIVES DIVOT DIVVY DIWAN DIXIT DIZEN DIZZY DJINN DJINS DOATS " +
+      "DOBBY DOBIE DOBLA DOBRA DOCKS DODGE DODGY DODOS DOERS DOEST DOETH DOFFS DOGES DOGEY DOGGO DOGGY " +
+      "DOGIE DOGMA DOILY DOING DOITS DOJOS DOLCE DOLCI DOLED DOLES DOLLS DOLLY DOLMA DOLOR DOLTS DOMAL " +
+      "DOMED DOMES DOMIC DONAS DONEE DONGA DONGS DONNA DONNE DONOR DONSY DONUT DOOLY DOOMS DOOMY DOORS " +
+      "DOOZY DOPAS DOPED DOPER DOPES DOPEY DORKS DORKY DORMS DORMY DORPS DORRS DORSA DORTY DOSED DOSER " +
+      "DOSES DOTAL DOTED DOTER DOTES DOTTY DOUBT DOUCE DOUGH DOUMA DOUMS DOURA DOUSE DOVEN DOVES DOWDY " +
+      "DOWED DOWEL DOWER DOWIE DOWNS DOWNY DOWRY DOWSE DOXIE DOYEN DOYLY DOZED DOZEN DOZER DOZES DRABS " +
+      "DRAFF DRAFT DRAGS DRAIL DRAIN DRAKE DRAMA DRAMS DRANK DRAPE DRATS DRAVE DRAWL DRAWN DRAWS DRAYS " +
+      "DREAD DREAM DREAR DRECK DREED DREES DREGS DREKS DRESS DREST DRIBS DRIED DRIER DRIES DRIFT DRILL " +
+      "DRILY DRINK DRIPS DRIPT DRIVE DROIT DROLL DRONE DROOL DROOP DROPS DROPT DROSS DROUK DROVE DROWN " +
+      "DRUBS DRUGS DRUID DRUMS DRUNK DRUPE DRUSE DRYAD DRYER DRYLY DUADS DUALS DUCAL DUCAT DUCES DUCHY " +
+      "DUCKS DUCKY DUCTS DUDDY DUDED DUDES DUELS DUETS DUFFS DUITS DUKED DUKES DULIA DULLS DULLY DULSE " +
+      "DUMAS DUMBS DUMKA DUMKY DUMMY DUMPS DUMPY DUNAM DUNCE DUNCH DUNES DUNGS DUNGY DUNKS DUNTS DUOMI " +
+      "DUOMO DUPED DUPER DUPES DUPLE DURAL DURAS DURED DURES DURNS DUROC DUROS DURRA DURRS DURST DURUM " +
+      "DUSKS DUSKY DUSTS DUSTY DUTCH DUVET DWARF DWEEB DWELL DWELT DWINE DYADS DYERS DYING DYKED DYKES " +
+      "DYKEY DYNEL DYNES EAGER EAGLE EAGRE EARED EARLS EARLY EARNS EARTH EASED EASEL EASES EASTS EATEN " +
+      "EATER EAVED EAVES EBBED EBBET EBONS EBONY ECHED ECHES ECHOS ECLAT ECRUS EDEMA EDGED EDGER EDGES " +
+      "EDICT EDIFY EDILE EDITS EDUCE EDUCT EERIE EGADS EGERS EGEST EGGAR EGGED EGGER EGRET EIDER EIDOS " +
+      "EIGHT EIKON EJECT EKING ELAIN ELAND ELANS ELATE ELBOW ELDER ELECT ELEGY ELEMI ELFIN ELIDE ELINT " +
+      "ELITE ELOIN ELOPE ELUDE ELUTE ELVER ELVES EMAIL EMBAR EMBAY EMBED EMBER EMBOW EMCEE EMEER EMEND " +
+      "EMERY EMEUS EMIRS EMITS EMMER EMMET EMOTE EMPTY EMYDE EMYDS ENACT ENATE ENDED ENDER ENDOW ENDUE " +
+      "ENEMA ENEMY ENJOY ENNUI ENOKI ENOLS ENORM ENOWS ENROL ENSKY ENSUE ENTER ENTIA ENTRY ENURE ENVOI " +
+      "ENVOY ENZYM EOSIN EPACT EPEES EPHAH EPHAS EPHOD EPHOR EPICS EPOCH EPODE EPOXY EQUAL EQUID EQUIP " +
+      "ERASE ERECT ERGOT ERICA ERNES ERODE EROSE ERRED ERROR ERSES ERUCT ERUGO ERUPT ERVIL ESCAR ESCOT " +
+      "ESKAR ESKER ESSAY ESSES ESTER ESTOP ETAPE ETHER ETHIC ETHOS ETHYL ETNAS ETUDE ETUIS ETWEE ETYMA " +
+      "EUROS EVADE EVENS EVENT EVERT EVERY EVICT EVILS EVITE EVOKE EWERS EXACT EXALT EXAMS EXCEL EXECS " +
+      "EXERT EXILE EXINE EXIST EXITS EXONS EXPAT EXPEL EXPOS EXTOL EXTRA EXUDE EXULT EXURB EYERS EYING " +
+      "EYRAS EYRES EYRIE EYRIR FABLE FACED FACER FACES FACET FACIA FACTS FADDY FADED FADER FADES FADGE " +
+      "FADOS FAENA FAERY FAGGY FAGIN FAGOT FAILS FAINT FAIRS FAIRY FAITH FAKED FAKER FAKES FAKEY FAKIR " +
+      "FALLS FALSE FAMED FAMES FANCY FANES FANGA FANGS FANNY FANON FANOS FANUM FAQIR FARAD FARCE FARCI " +
+      "FARCY FARDS FARED FARER FARES FARLE FARLS FARMS FAROS FARTS FASTS FATAL FATED FATES FATLY FATSO " +
+      "FATTY FATWA FAUGH FAULD FAULT FAUNA FAUNS FAUVE FAVAS FAVES FAVOR FAVUS FAWNS FAWNY FAXED FAXES " +
+      "FAYED FAZED FAZES FEARS FEASE FEAST FEATS FEAZE FECAL FECES FECKS FEEDS FEELS FEEZE FEIGN FEINT " +
+      "FEIST FELID FELLA FELLS FELLY FELON FELTS FEMES FEMME FEMUR FENCE FENDS FENNY FEODS FEOFF FERAL " +
+      "FERES FERIA FERLY FERMI FERNS FERNY FERRY FESSE FETAL FETAS FETCH FETED FETES FETID FETOR FETUS " +
+      "FEUAR FEUDS FEUED FEVER FEWER FEYER FEYLY FEZES FIARS FIATS FIBER FIBRE FICES FICHE FICHU FICIN " +
+      "FICUS FIDGE FIDOS FIEFS FIELD FIEND FIERY FIFED FIFER FIFES FIFTH FIFTY FIGHT FILAR FILCH FILED " +
+      "FILER FILES FILET FILLE FILLO FILLS FILLY FILMS FILMY FILOS FILTH FILUM FINAL FINCH FINDS FINED " +
+      "FINER FINES FINIS FINKS FINNY FINOS FIORD FIQUE FIRED FIRER FIRES FIRMS FIRNS FIRRY FIRST FIRTH " +
+      "FISCS FISHY FISTS FITCH FITLY FIVER FIVES FIXED FIXER FIXES FIXIT FIZZY FJELD FJORD FLABS FLACK " +
+      "FLAGS FLAIL FLAIR FLAKE FLAKY FLAME FLAMS FLAMY FLANK FLANS FLAPS FLARE FLASH FLASK FLATS FLAWS " +
+      "FLAWY FLAXY FLAYS FLEAM FLEAS FLECK FLEER FLEES FLEET FLESH FLEWS FLEYS FLICK FLICS FLIED FLIER " +
+      "FLIES FLING FLINT FLIPS FLIRT FLITE FLITS FLOAT FLOCK FLOCS FLOES FLOGS FLONG FLOOD FLOOR FLOPS " +
+      "FLORA FLOSS FLOTA FLOUR FLOUT FLOWN FLOWS FLUBS FLUED FLUES FLUFF FLUID FLUKE FLUKY FLUME FLUMP " +
+      "FLUNG FLUNK FLUOR FLUSH FLUTE FLUTY FLUYT FLYBY FLYER FLYTE FOALS FOAMS FOAMY FOCAL FOCUS FOEHN " +
+      "FOGEY FOGGY FOGIE FOHNS FOILS FOINS FOIST FOLDS FOLIA FOLIO FOLKS FOLKY FOLLY FONDS FONDU FONTS " +
+      "FOODS FOOLS FOOTS FOOTY FORAM FORAY FORBS FORBY FORCE FORDO FORDS FORES FORGE FORGO FORKS FORKY " +
+      "FORME FORMS FORTE FORTH FORTS FORTY FORUM FOSSA FOSSE FOULS FOUND FOUNT FOURS FOVEA FOWLS FOXED " +
+      "FOXES FOYER FRAGS FRAIL FRAME FRANC FRANK FRAPS FRASS FRATS FRAUD FRAYS FREAK FREED FREER FREES " +
+      "FREMD FRENA FRERE FRESH FRETS FRIAR FRIED FRIER FRIES FRIGS FRILL FRISE FRISK FRITH FRITS FRITT " +
+      "FRITZ FRIZZ FROCK FROES FROGS FROND FRONS FRONT FRORE FROSH FROST FROTH FROWN FROWS FROZE FRUGS " +
+      "FRUIT FRUMP FRYER FUBSY FUCKS FUCUS FUDGE FUELS FUGAL FUGGY FUGIO FUGLE FUGUE FUGUS FUJIS FULLS " +
+      "FULLY FUMED FUMER FUMES FUMET FUNDI FUNDS FUNGI FUNGO FUNKS FUNKY FUNNY FURAN FURLS FUROR FURRY " +
+      "FURZE FURZY FUSED FUSEE FUSEL FUSES FUSIL FUSSY FUSTY FUTON FUZED FUZEE FUZES FUZIL FUZZY FYCES " +
+      "FYKES FYTTE GABBY GABLE GADDI GADID GADIS GAFFE GAFFS GAGED GAGER GAGES GAILY GAINS GAITS GALAH " +
+      "GALAS GALAX GALEA GALES GALLS GALLY GALOP GAMAS GAMAY GAMBA GAMBE GAMBS GAMED GAMER GAMES GAMEY " +
+      "GAMIC GAMIN GAMMA GAMMY GAMPS GAMUT GANEF GANEV GANGS GANJA GANOF GAOLS GAPED GAPER GAPES GAPPY " +
+      "GARBS GARNI GARTH GASES GASPS GASSY GASTS GATED GATES GATOR GAUDS GAUDY GAUGE GAULT GAUMS GAUNT " +
+      "GAURS GAUSS GAUZE GAUZY GAVEL GAVOT GAWKS GAWKY GAWPS GAWSY GAYAL GAYER GAYLY GAZAR GAZED GAZER " +
+      "GAZES GEARS GECKO GECKS GEEKS GEEKY GEESE GEEST GELDS GELEE GELID GELTS GEMMA GEMMY GEMOT GENES " +
+      "GENET GENIC GENIE GENII GENIP GENOA GENOM GENRE GENRO GENTS GENUA GENUS GEODE GEOID GERAH GERMS " +
+      "GERMY GESSO GESTE GESTS GETAS GETUP GEUMS GHAST GHATS GHAUT GHAZI GHEES GHOST GHOUL GHYLL GIANT " +
+      "GIBED GIBER GIBES GIDDY GIFTS GIGAS GIGHE GIGOT GIGUE GILDS GILLS GILLY GILTS GIMEL GIMME GIMPS " +
+      "GIMPY GINKS GINNY GIPON GIPSY GIRDS GIRLS GIRLY GIRNS GIRON GIROS GIRSH GIRTH GIRTS GISMO GISTS " +
+      "GIVEN GIVER GIVES GIZMO GLACE GLADE GLADS GLADY GLAIR GLAND GLANS GLARE GLARY GLASS GLAZE GLAZY " +
+      "GLEAM GLEAN GLEBA GLEBE GLEDE GLEDS GLEED GLEEK GLEES GLEET GLENS GLEYS GLIAL GLIAS GLIDE GLIFF " +
+      "GLIME GLIMS GLINT GLITZ GLOAM GLOAT GLOBE GLOBS GLOGG GLOMS GLOOM GLOPS GLORY GLOSS GLOST GLOUT " +
+      "GLOVE GLOWS GLOZE GLUED GLUER GLUES GLUEY GLUGS GLUME GLUON GLUTS GLYPH GNARL GNARR GNARS GNASH " +
+      "GNATS GNAWN GNAWS GNOME GOADS GOALS GOATS GOBAN GOBOS GODET GODLY GOERS GOFER GOGOS GOING GOLDS " +
+      "GOLEM GOLFS GOLLY GOMBO GONAD GONEF GONER GONGS GONIA GONIF GONOF GONZO GOODS GOODY GOOEY GOOFS " +
+      "GOOFY GOOKS GOOKY GOONS GOONY GOOPS GOOPY GOOSE GOOSY GORAL GORED GORES GORGE GORPS GORSE GORSY " +
+      "GOUGE GOURD GOUTS GOUTY GOWAN GOWDS GOWKS GOWNS GOXES GOYIM GRAAL GRABS GRACE GRADE GRADS GRAFT " +
+      "GRAIL GRAIN GRAMA GRAMP GRAMS GRANA GRAND GRANS GRANT GRAPE GRAPH GRAPY GRASP GRASS GRATE GRAVE " +
+      "GRAVY GRAYS GRAZE GREAT GREBE GREED GREEK GREEN GREES GREET GREGO GREYS GRIDE GRIDS GRIEF GRIFF " +
+      "GRIFT GRIGS GRILL GRIME GRIMY GRIND GRINS GRIOT GRIPE GRIPS GRIPT GRIPY GRIST GRITH GRITS GROAN " +
+      "GROAT GROGS GROIN GROOM GROPE GROSS GROSZ GROTS GROUP GROUT GROVE GROWL GROWN GROWS GRUBS GRUEL " +
+      "GRUES GRUFF GRUME GRUMP GRUNT GUACO GUANO GUANS GUARD GUARS GUAVA GUCKS GUDES GUESS GUEST GUFFS " +
+      "GUIDE GUIDS GUILD GUILE GUILT GUIRO GUISE GULAG GULAR GULCH GULES GULFS GULFY GULLS GULLY GULPS " +
+      "GULPY GUMBO GUMMA GUMMY GUNKS GUNKY GUNNY GUPPY GURGE GURRY GURSH GURUS GUSHY GUSSY GUSTO GUSTS " +
+      "GUSTY GUTSY GUTTA GUTTY GUYED GUYOT GYBED GYBES GYPSY GYRAL GYRED GYRES GYRON GYROS GYRUS GYVED " +
+      "GYVES HAAFS HAARS HABIT HABUS HACEK HACKS HADAL HADED HADES HADJI HADST HAEMS HAETS HAFIS HAFIZ " +
+      "HAFTS HAHAS HAIKA HAIKS HAIKU HAILS HAIRS HAIRY HAJES HAJIS HAJJI HAKES HAKIM HALED HALER HALES " +
+      "HALID HALLO HALLS HALMA HALMS HALOS HALTS HALVA HALVE HAMAL HAMES HAMMY HAMZA HANCE HANDS HANDY " +
+      "HANGS HANKS HANKY HANSA HANSE HANTS HAOLE HAPAX HAPLY HAPPY HARDS HARDY HARED HAREM HARES HARKS " +
+      "HARLS HARMS HARPS HARPY HARRY HARSH HARTS HASPS HASTE HASTY HATCH HATED HATER HATES HAUGH HAULM " +
+      "HAULS HAUNT HAUTE HAVEN HAVER HAVES HAVOC HAWED HAWKS HAWSE HAYED HAYER HAZAN HAZED HAZEL HAZER " +
+      "HAZES HEADS HEADY HEALS HEAPS HEARD HEARS HEART HEATH HEATS HEAVE HEAVY HEBES HECKS HEDER HEDGE " +
+      "HEDGY HEEDS HEELS HEEZE HEFTS HEFTY HEIGH HEILS HEIRS HEIST HELIO HELIX HELLO HELLS HELMS HELOS " +
+      "HELOT HELPS HELVE HEMAL HEMES HEMIC HEMIN HEMPS HEMPY HENCE HENNA HENRY HENTS HERBS HERBY HERDS " +
+      "HERES HERLS HERMA HERMS HERNS HERON HEROS HERRY HERTZ HESTS HETHS HEUCH HEUGH HEWED HEWER HEXAD " +
+      "HEXED HEXER HEXES HEXYL HICKS HIDED HIDER HIDES HIGHS HIGHT HIKED HIKER HIKES HILAR HILLO HILLS " +
+      "HILLY HILTS HILUM HILUS HINDS HINGE HINNY HINTS HIPPO HIPPY HIRED HIRER HIRES HISSY HISTS HITCH " +
+      "HIVED HIVES HOAGY HOARD HOARS HOARY HOBBY HOBOS HOCKS HOCUS HODAD HOERS HOGAN HOGGS HOICK HOISE " +
+      "HOIST HOKED HOKES HOKEY HOKKU HOKUM HOLDS HOLED HOLES HOLEY HOLKS HOLLA HOLLO HOLLY HOLMS HOLTS " +
+      "HOMED HOMER HOMES HOMEY HOMOS HONAN HONDA HONED HONER HONES HONEY HONGS HONKS HONKY HONOR HOOCH " +
+      "HOODS HOODY HOOEY HOOFS HOOKA HOOKS HOOKY HOOLY HOOPS HOOTS HOOTY HOPED HOPER HOPES HOPPY HORAH " +
+      "HORAL HORAS HORDE HORNS HORNY HORSE HORST HORSY HOSED HOSEL HOSEN HOSES HOSTA HOSTS HOTCH HOTEL " +
+      "HOTLY HOUND HOURI HOURS HOUSE HOVEL HOVER HOWDY HOWES HOWFF HOWFS HOWKS HOWLS HOYAS HOYLE HUBBY " +
+      "HUCKS HUFFS HUFFY HUGER HULAS HULKS HULKY HULLO HULLS HUMAN HUMIC HUMID HUMOR HUMPH HUMPS HUMPY " +
+      "HUMUS HUNCH HUNKS HUNKY HUNTS HURDS HURLS HURLY HURRY HURST HURTS HUSKS HUSKY HUSSY HUTCH HUZZA " +
+      "HYDRA HYDRO HYENA HYING HYLAS HYMEN HYMNS HYOID HYPED HYPER HYPES HYPHA HYPOS HYRAX HYSON IAMBI " +
+      "IAMBS ICHOR ICIER ICILY ICING ICKER ICONS ICTIC ICTUS IDEAL IDEAS IDIOM IDIOT IDLED IDLER IDLES " +
+      "IDOLS IDYLL IDYLS IGLOO IGLUS IHRAM IKATS IKONS ILEAC ILEAL ILEUM ILEUS ILIAC ILIAD ILIAL ILIUM " +
+      "ILLER IMAGE IMAGO IMAMS IMAUM IMBED IMBUE IMIDE IMIDO IMIDS IMINE IMINO IMMIX IMPED IMPEL IMPIS " +
+      "IMPLY INANE INAPT INARM INBOX INBYE INCOG INCUR INCUS INDEX INDIE INDOL INDOW INDRI INDUE INEPT " +
+      "INERT INFER INFIX INFOS INFRA INGLE INGOT INION INKED INKER INKLE INLAY INLET INNED INNER INPUT " +
+      "INSET INTER INTIS INTRO INURE INURN INVAR IODIC IODID IODIN IONIC IOTAS IRADE IRATE IRIDS IRING " +
+      "IRKED IROKO IRONE IRONS IRONY ISBAS ISLED ISLES ISLET ISSEI ISSUE ISTLE ITCHY ITEMS ITHER IVIED " +
+      "IVIES IVORY IXIAS IXORA IXTLE IZARS JABOT JACAL JACKS JACKY JADED JADES JAGER JAGGS JAGGY JAGRA " +
+      "JAILS JAKES JALAP JALOP JAMBE JAMBS JAMMY JANES JANTY JAPAN JAPED JAPER JAPES JARLS JATOS JAUKS " +
+      "JAUNT JAUPS JAVAS JAWAN JAWED JAZZY JEANS JEBEL JEEPS JEERS JEFES JEHAD JEHUS JELLS JELLY JEMMY " +
+      "JENNY JERID JERKS JERKY JERRY JESSE JESTS JETES JETON JETTY JEWED JEWEL JIBBS JIBED JIBER JIBES " +
+      "JIFFS JIFFY JIHAD JILLS JILTS JIMMY JIMPY JINGO JINKS JINNI JINNS JISMS JIVED JIVER JIVES JIVEY " +
+      "JNANA JOCKO JOCKS JOEYS JOHNS JOINS JOINT JOIST JOKED JOKER JOKES JOKEY JOLES JOLLY JOLTS JOLTY " +
+      "JONES JORAM JORUM JOTAS JOTTY JOUAL JOUKS JOULE JOUST JOWAR JOWED JOWLS JOWLY JOYED JUBAS JUBES " +
+      "JUDAS JUDGE JUDOS JUGAL JUGUM JUICE JUICY JUJUS JUKED JUKES JULEP JUMBO JUMPS JUMPY JUNCO JUNKS " +
+      "JUNKY JUNTA JUNTO JUPES JUPON JURAL JURAT JUREL JUROR JUSTS JUTES JUTTY KABAB KABAR KABOB KADIS " +
+      "KAFIR KAGUS KAIAK KAIFS KAILS KAINS KAKAS KAKIS KALAM KALES KALIF KALPA KAMES KAMIK KANAS KANES " +
+      "KANJI KAONS KAPAS KAPHS KAPOK KAPPA KAPUT KARAT KARMA KARNS KAROO KARST KARTS KASHA KATAS KAURI " +
+      "KAURY KAVAS KAYAK KAYOS KAZOO KBARS KEBAB KEBAR KEBOB KECKS KEDGE KEEFS KEEKS KEELS KEENS KEEPS " +
+      "KEETS KEEVE KEFIR KEIRS KELEP KELIM KELLY KELPS KELPY KEMPS KEMPT KENAF KENCH KENDO KENOS KEPIS " +
+      "KERBS KERFS KERNE KERNS KERRY KETCH KETOL KEVEL KEVIL KEXES KEYED KHADI KHAFS KHAKI KHANS KHAPH " +
+      "KHATS KHEDA KHETH KHETS KHOUM KIANG KIBBE KIBBI KIBEI KIBES KIBLA KICKS KICKY KIDDO KIDDY KIEFS " +
+      "KIERS KIKES KILIM KILLS KILNS KILOS KILTS KILTY KINAS KINDS KINES KINGS KININ KINKS KINKY KINOS " +
+      "KIOSK KIRKS KIRNS KISSY KISTS KITED KITER KITES KITHE KITHS KITTY KIVAS KIWIS KLONG KLOOF KLUGE " +
+      "KLUTZ KNACK KNAPS KNARS KNAUR KNAVE KNEAD KNEED KNEEL KNEES KNELL KNELT KNIFE KNISH KNITS KNOBS " +
+      "KNOCK KNOLL KNOPS KNOSP KNOTS KNOUT KNOWN KNOWS KNURL KNURS KOALA KOANS KOELS KOHLS KOINE KOLAS " +
+      "KOLOS KONKS KOOKS KOOKY KOPEK KOPHS KOPJE KOPPA KORAI KORAT KORUN KOTOS KOTOW KRAAL KRAFT KRAIT " +
+      "KRAUT KREEP KRILL KRONA KRONE KROON KRUBI KUDOS KUDUS KUDZU KUGEL KUKRI KULAK KUMYS KURTA KURUS " +
+      "KUSSO KVASS KYACK KYAKS KYARS KYATS KYLIX KYRIE KYTES KYTHE LAARI LABEL LABIA LABOR LABRA LACED " +
+      "LACER LACES LACEY LACKS LADED LADEN LADER LADES LADLE LAEVO LAGAN LAGER LAHAR LAICH LAICS LAIGH " +
+      "LAIRD LAIRS LAITH LAITY LAKED LAKER LAKES LAKHS LALLS LAMAS LAMBS LAMBY LAMED LAMER LAMES LAMIA " +
+      "LAMPS LANAI LANCE LANDS LANES LANKY LAPEL LAPIN LAPIS LAPSE LARCH LARDS LARDY LAREE LARES LARGE " +
+      "LARGO LARIS LARKS LARKY LARUM LARVA LASED LASER LASES LASSO LASTS LATCH LATED LATEN LATER LATEX " +
+      "LATHE LATHI LATHS LATHY LATKE LATTE LAUAN LAUDS LAUGH LAURA LAVAS LAVED LAVER LAVES LAWED LAWNS " +
+      "LAWNY LAXER LAXLY LAYED LAYER LAYUP LAZAR LAZED LAZES LEACH LEADS LEADY LEAFS LEAFY LEAKS LEAKY " +
+      "LEANS LEANT LEAPS LEAPT LEARN LEARS LEARY LEASE LEASH LEAST LEAVE LEAVY LEBEN LEDGE LEDGY LEECH " +
+      "LEEKS LEERS LEERY LEETS LEFTS LEFTY LEGAL LEGER LEGES LEGGY LEGIT LEHRS LEHUA LEMAN LEMMA LEMON " +
+      "LEMUR LENDS LENES LENIS LENOS LENSE LENTO LEONE LEPER LEPTA LETCH LETHE LETUP LEUDS LEVEE LEVEL " +
+      "LEVER LEVIN LEWIS LEXES LEXIS LEZZY LIANA LIANE LIANG LIARD LIARS LIBEL LIBER LIBRA LIBRI LICHI " +
+      "LICHT LICIT LICKS LIDAR LIDOS LIEGE LIENS LIERS LIEUS LIEVE LIFER LIFTS LIGAN LIGER LIGHT LIKED " +
+      "LIKEN LIKER LIKES LILAC LILTS LIMAN LIMAS LIMBA LIMBI LIMBO LIMBS LIMBY LIMED LIMEN LIMES LIMEY " +
+      "LIMIT LIMNS LIMOS LIMPA LIMPS LINAC LINDY LINED LINEN LINER LINES LINEY LINGA LINGO LINGS LINGY " +
+      "LININ LINKS LINKY LINNS LINOS LINTS LINTY LINUM LIONS LIPID LIPIN LIPPY LIRAS LIROT LISLE LISPS " +
+      "LISTS LITAI LITAS LITER LITHE LITHO LITRE LIVED LIVEN LIVER LIVES LIVID LIVRE LLAMA LLANO LOACH " +
+      "LOADS LOAFS LOAMS LOAMY LOANS LOATH LOBAR LOBBY LOBED LOBES LOBOS LOCAL LOCHS LOCKS LOCOS LOCUM " +
+      "LOCUS LODEN LODES LODGE LOESS LOFTS LOFTY LOGAN LOGES LOGGY LOGIA LOGIC LOGOI LOGOS LOINS LOLLS " +
+      "LOLLY LONER LONGE LONGS LOOBY LOOED LOOEY LOOFA LOOFS LOOIE LOOKS LOOMS LOONS LOONY LOOPS LOOPY " +
+      "LOOSE LOOTS LOPED LOPER LOPES LOPPY LORAL LORAN LORDS LORES LORIS LORRY LOSEL LOSER LOSES LOSSY " +
+      "LOTAH LOTAS LOTIC LOTOS LOTTE LOTTO LOTUS LOUGH LOUIE LOUIS LOUPE LOUPS LOURS LOURY LOUSE LOUSY " +
+      "LOUTS LOVAT LOVED LOVER LOVES LOWED LOWER LOWES LOWLY LOWSE LOXED LOXES LOYAL LUAUS LUBES LUCES " +
+      "LUCID LUCKS LUCKY LUCRE LUDES LUDIC LUFFA LUFFS LUGED LUGER LUGES LULLS LULUS LUMEN LUMPS LUMPY " +
+      "LUNAR LUNAS LUNCH LUNES LUNET LUNGE LUNGI LUNGS LUNKS LUNTS LUPIN LUPUS LURCH LURED LURER LURES " +
+      "LURID LURKS LUSTS LUSTY LUSUS LUTEA LUTED LUTES LUXES LWEIS LYARD LYART LYASE LYCEA LYCEE LYING " +
+      "LYMPH LYNCH LYRES LYRIC LYSED LYSES LYSIN LYSIS LYSSA LYTIC LYTTA MAARS MABES MACAW MACED MACER " +
+      "MACES MACHE MACHO MACHS MACKS MACLE MACON MACRO MADAM MADLY MADRE MAFIA MAFIC MAGES MAGIC MAGMA " +
+      "MAGOT MAGUS MAHOE MAIDS MAILE MAILL MAILS MAIMS MAINS MAIRS MAIST MAIZE MAJOR MAKAR MAKER MAKES " +
+      "MAKOS MALAR MALES MALIC MALLS MALMS MALMY MALTS MALTY MAMAS MAMBA MAMBO MAMEY MAMIE MAMMA MAMMY " +
+      "MANAS MANED MANES MANGA MANGE MANGO MANGY MANIA MANIC MANLY MANNA MANOR MANOS MANSE MANTA MANUS " +
+      "MAPLE MAQUI MARCH MARCS MARES MARGE MARIA MARKS MARLS MARLY MARRY MARSE MARSH MARTS MARVY MASER " +
+      "MASHY MASKS MASON MASSA MASSE MASSY MASTS MATCH MATED MATER MATES MATEY MATHS MATIN MATTE MATTS " +
+      "MATZA MATZO MAUDS MAULS MAUND MAUTS MAUVE MAVEN MAVIE MAVIN MAVIS MAWED MAXES MAXIM MAXIS MAYAN " +
+      "MAYAS MAYBE MAYED MAYOR MAYOS MAYST MAZED MAZER MAZES MBIRA MEADS MEALS MEALY MEANS MEANT MEANY " +
+      "MEATS MEATY MECCA MEDAL MEDIA MEDIC MEDII MEEDS MEETS MEINY MELDS MELEE MELIC MELLS MELON MELTS " +
+      "MEMOS MENAD MENDS MENSA MENSE MENTA MENUS MEOUS MEOWS MERCY MERDE MERER MERES MERGE MERIT MERKS " +
+      "MERLE MERLS MERRY MESAS MESHY MESIC MESNE MESON MESSY METAL METED METER METES METHS METIS METRE " +
+      "METRO MEWED MEWLS MEZES MEZZO MIAOU MIAOW MIASM MIAUL MICAS MICHE MICKS MICRA MICRO MIDDY MIDGE " +
+      "MIDIS MIDST MIENS MIFFS MIFFY MIGGS MIGHT MIKED MIKES MIKRA MILCH MILER MILES MILIA MILKS MILKY " +
+      "MILLE MILLS MILOS MILPA MILTS MILTY MIMED MIMEO MIMER MIMES MIMIC MINAE MINAS MINCE MINCY MINDS " +
+      "MINED MINER MINES MINGY MINIM MINIS MINKE MINKS MINNY MINOR MINTS MINTY MINUS MIRED MIRES MIREX " +
+      "MIRKS MIRKY MIRTH MIRZA MISDO MISER MISES MISOS MISSY MISTS MISTY MITER MITES MITIS MITRE MITTS " +
+      "MIXED MIXER MIXES MIXUP MIZEN MOANS MOATS MOCHA MOCKS MODAL MODEL MODEM MODES MODUS MOGGY MOGUL " +
+      "MOHEL MOHUR MOILS MOIRA MOIRE MOIST MOJOS MOKES MOLAL MOLAR MOLAS MOLDS MOLDY MOLES MOLLS MOLLY " +
+      "MOLTO MOLTS MOMES MOMMA MOMMY MOMUS MONAD MONAS MONDE MONDO MONEY MONGO MONIE MONKS MONOS MONTE " +
+      "MONTH MOOCH MOODS MOODY MOOED MOOLA MOOLS MOONS MOONY MOORS MOORY MOOSE MOOTS MOPED MOPER MOPES " +
+      "MOPEY MORAE MORAL MORAS MORAY MOREL MORES MORNS MORON MORPH MORRO MORSE MORTS MOSEY MOSKS MOSSO " +
+      "MOSSY MOSTE MOSTS MOTEL MOTES MOTET MOTEY MOTHS MOTHY MOTIF MOTOR MOTTE MOTTO MOTTS MOUCH MOUES " +
+      "MOULD MOULT MOUND MOUNT MOURN MOUSE MOUSY MOUTH MOVED MOVER MOVES MOVIE MOWED MOWER MOXAS MOXIE " +
+      "MOZOS MUCID MUCIN MUCKS MUCKY MUCOR MUCRO MUCUS MUDDY MUDRA MUFFS MUFTI MUGGS MUGGY MUHLY MUJIK " +
+      "MULCH MULCT MULED MULES MULEY MULLA MULLS MUMMS MUMMY MUMPS MUMUS MUNCH MUNGO MUNIS MUONS MURAL " +
+      "MURAS MURED MURES MUREX MURID MURKS MURKY MURRA MURRE MURRS MURRY MUSCA MUSED MUSER MUSES MUSHY " +
+      "MUSIC MUSKS MUSKY MUSSY MUSTH MUSTS MUSTY MUTCH MUTED MUTER MUTES MUTON MUTTS MUZZY MYNAH MYNAS " +
+      "MYOID MYOMA MYOPE MYOPY MYRRH MYSID MYTHS MYTHY NAANS NABES NABIS NABOB NACHO NACRE NADAS NADIR " +
+      "NAEVI NAGGY NAIAD NAIFS NAILS NAIRA NAIVE NAKED NALED NAMED NAMER NAMES NANAS NANCE NANCY NANNY " +
+      "NAPES NAPPE NAPPY NARCO NARCS NARDS NARES NARIC NARIS NARKS NARKY NASAL NASTY NATAL NATCH NATES " +
+      "NATTY NAVAL NAVAR NAVEL NAVES NAVVY NAWAB NAZIS NEAPS NEARS NEATH NEATS NECKS NEEDS NEEDY NEEMS " +
+      "NEEPS NEGUS NEIFS NEIGH NEIST NELLY NEMAS NEONS NERDS NERDY NEROL NERTS NERTZ NERVE NERVY NESTS " +
+      "NETOP NETTS NETTY NEUKS NEUME NEUMS NEVER NEVES NEVUS NEWEL NEWER NEWIE NEWLY NEWSY NEWTS NEXUS " +
+      "NGWEE NICAD NICER NICHE NICKS NICOL NIDAL NIDED NIDES NIDUS NIECE NIEVE NIFTY NIGHS NIGHT NIHIL " +
+      "NILLS NIMBI NINES NINJA NINNY NINON NINTH NIPAS NIPPY NISEI NISUS NITER NITES NITID NITON NITRE " +
+      "NITRO NITTY NIVAL NIXED NIXES NIXIE NIZAM NOBBY NOBLE NOBLY NOCKS NODAL NODDY NODES NODUS NOELS " +
+      "NOGGS NOHOW NOILS NOILY NOIRS NOISE NOISY NOLOS NOMAD NOMAS NOMEN NOMES NOMOI NOMOS NONAS NONCE " +
+      "NONES NONET NONYL NOOKS NOOKY NOONS NOOSE NOPAL NORIA NORIS NORMS NORTH NOSED NOSES NOSEY NOTAL " +
+      "NOTCH NOTED NOTER NOTES NOTUM NOUNS NOVAE NOVAS NOVEL NOWAY NOWTS NUBBY NUBIA NUCHA NUDER NUDES " +
+      "NUDGE NUDIE NUDZH NUKED NUKES NULLS NUMBS NUMEN NURDS NURLS NURSE NUTSY NUTTY NYALA NYLON NYMPH " +
+      "OAKEN OAKUM OARED OASES OASIS OASTS OATEN OATER OATHS OAVES OBEAH OBELI OBESE OBEYS OBIAS OBITS " +
+      "OBJET OBOES OBOLE OBOLI OBOLS OCCUR OCEAN OCHER OCHRE OCHRY OCKER OCREA OCTAD OCTAL OCTAN OCTET " +
+      "OCTYL OCULI ODDER ODDLY ODEON ODEUM ODIST ODIUM ODORS ODOUR ODYLE ODYLS OFAYS OFFAL OFFED OFFER " +
+      "OFTEN OFTER OGAMS OGEES OGHAM OGIVE OGLED OGLER OGLES OGRES OHIAS OHING OHMIC OIDIA OILED OILER " +
+      "OINKS OKAPI OKAYS OKEHS OKRAS OLDEN OLDER OLDIE OLEIC OLEIN OLEOS OLEUM OLIOS OLIVE OLLAS OLOGY " +
+      "OMASA OMBER OMBRE OMEGA OMENS OMERS OMITS ONERY ONION ONIUM ONSET ONTIC OOHED OOMPH OORIE OOTID " +
+      "OOZED OOZES OPAHS OPALS OPENS OPERA OPINE OPING OPIUM OPSIN OPTED OPTIC ORACH ORALS ORANG ORATE " +
+      "ORBED ORBIT ORCAS ORCIN ORDER ORDOS OREAD ORGAN ORGIC ORIBI ORIEL ORLES ORLOP ORMER ORNIS ORPIN " +
+      "ORRIS ORTHO ORZOS OSIER OSMIC OSMOL OSSIA OSTIA OTHER OTTAR OTTER OTTOS OUGHT OUNCE OUPHE OUPHS " +
+      "OURIE OUSEL OUSTS OUTBY OUTDO OUTED OUTER OUTGO OUTRE OUZEL OUZOS OVALS OVARY OVATE OVENS OVERS " +
+      "OVERT OVINE OVOID OVOLI OVOLO OVULE OWING OWLET OWNED OWNER OWSEN OXBOW OXEYE OXIDE OXIDS OXIME " +
+      "OXIMS OXLIP OXTER OYERS OZONE PACAS PACED PACER PACES PACHA PACKS PACTS PADDY PADIS PADLE PADRE " +
+      "PADRI PAEAN PAEON PAGAN PAGED PAGER PAGES PAGOD PAIKS PAILS PAINS PAINT PAIRS PAISA PAISE PALEA " +
+      "PALED PALER PALES PALET PALLS PALLY PALMS PALMY PALPI PALPS PALSY PAMPA PANDA PANDY PANED PANEL " +
+      "PANES PANGA PANGS PANIC PANNE PANSY PANTO PANTS PANTY PAPAL PAPAS PAPAW PAPER PAPPI PAPPY PARAS " +
+      "PARCH PARDI PARDS PARDY PARED PAREO PARER PARES PAREU PARGE PARGO PARIS PARKA PARKS PARLE PAROL " +
+      "PARRS PARRY PARSE PARTS PARTY PARVE PARVO PASEO PASES PASHA PASSE PASTA PASTE PASTS PASTY PATCH " +
+      "PATED PATEN PATER PATES PATHS PATIN PATIO PATLY PATSY PATTY PAUSE PAVAN PAVED PAVER PAVES PAVID " +
+      "PAVIN PAVIS PAWED PAWER PAWKY PAWLS PAWNS PAXES PAYED PAYEE PAYER PAYOR PEACE PEACH PEAGE PEAGS " +
+      "PEAKS PEAKY PEALS PEANS PEARL PEARS PEART PEASE PEATS PEATY PEAVY PECAN PECHS PECKS PECKY PEDAL " +
+      "PEDES PEDRO PEEKS PEELS PEENS PEEPS PEERS PEERY PEEVE PEINS PEISE PEKAN PEKES PEKIN PEKOE PELES " +
+      "PELFS PELON PELTS PENAL PENCE PENDS PENES PENGO PENIS PENNA PENNE PENNI PENNY PEONS PEONY PEPLA " +
+      "PEPOS PEPPY PERCH PERDU PERDY PEREA PERIL PERIS PERKS PERKY PERMS PERRY PERSE PESKY PESOS PESTO " +
+      "PESTS PESTY PETAL PETER PETIT PETTI PETTO PETTY PEWEE PEWIT PHAGE PHASE PHIAL PHLOX PHONE PHONO " +
+      "PHONS PHONY PHOTO PHOTS PHPHT PHUTS PHYLA PHYLE PIANO PIANS PIBAL PICAL PICAS PICKS PICKY PICOT " +
+      "PICUL PIECE PIERS PIETA PIETY PIGGY PIGMY PIING PIKAS PIKED PIKER PIKES PIKIS PILAF PILAR PILAU " +
+      "PILAW PILEA PILED PILEI PILES PILIS PILLS PILOT PILUS PIMAS PIMPS PINAS PINCH PINED PINES PINEY " +
+      "PINGO PINGS PINKO PINKS PINKY PINNA PINNY PINON PINOT PINTA PINTO PINTS PINUP PIONS PIOUS PIPAL " +
+      "PIPED PIPER PIPES PIPET PIPIT PIQUE PIRNS PIROG PISCO PISOS PISTE PITAS PITCH PITHS PITHY PITON " +
+      "PIVOT PIXEL PIXES PIXIE PIZZA PLACE PLACK PLAGE PLAID PLAIN PLAIT PLANE PLANK PLANS PLANT PLASH " +
+      "PLASM PLATE PLATS PLATY PLAYA PLAYS PLAZA PLEAD PLEAS PLEAT PLEBE PLEBS PLENA PLEWS PLICA PLIED " +
+      "PLIER PLIES PLINK PLODS PLONK PLOPS PLOTS PLOTZ PLOWS PLOYS PLUCK PLUGS PLUMB PLUME PLUMP PLUMS " +
+      "PLUMY PLUNK PLUSH PLYER POACH POCKS POCKY PODGY PODIA POEMS POESY POETS POGEY POILU POIND POINT " +
+      "POISE POKED POKER POKES POKEY POLAR POLED POLER POLES POLIO POLIS POLKA POLLS POLOS POLYP POLYS " +
+      "POMES POMMY POMPS PONCE PONDS PONES PONGS POOCH POODS POOFS POOFY POOHS POOLS POONS POOPS POORI " +
+      "POOVE POPES POPPA POPPY POPSY PORCH PORED PORES PORGY PORKS PORKY PORNO PORNS PORNY PORTS POSED " +
+      "POSER POSES POSIT POSSE POSTS POTSY POTTO POTTY POUCH POUFF POUFS POULT POUND POURS POUTS POUTY " +
+      "POWER POXED POXES POYOU PRAAM PRAHU PRAMS PRANG PRANK PRAOS PRASE PRATE PRATS PRAUS PRAWN PRAYS " +
+      "PREED PREEN PREES PREPS PRESA PRESE PRESS PREST PREXY PREYS PRICE PRICK PRICY PRIDE PRIED PRIER " +
+      "PRIES PRIGS PRILL PRIMA PRIME PRIMI PRIMO PRIMP PRIMS PRINK PRINT PRION PRIOR PRISE PRISM PRISS " +
+      "PRIVY PRIZE PROAS PROBE PRODS PROEM PROFS PROGS PROLE PROMO PROMS PRONE PRONG PROOF PROPS PROSE " +
+      "PROSO PROSS PROST PROSY PROUD PROVE PROWL PROWS PROXY PRUDE PRUNE PRUTA PRYER PSALM PSEUD PSHAW " +
+      "PSOAE PSOAI PSOAS PSYCH PUBES PUBIC PUBIS PUCES PUCKA PUCKS PUDGY PUDIC PUFFS PUFFY PUGGY PUJAH " +
+      "PUJAS PUKED PUKES PUKKA PULED PULER PULES PULIK PULIS PULLS PULPS PULPY PULSE PUMAS PUMPS PUNAS " +
+      "PUNCH PUNGS PUNKA PUNKS PUNKY PUNNY PUNTO PUNTS PUNTY PUPAE PUPAL PUPAS PUPIL PUPPY PURDA PUREE " +
+      "PURER PURGE PURIN PURIS PURLS PURRS PURSE PURSY PUSES PUSHY PUSSY PUTON PUTTI PUTTO PUTTS PUTTY " +
+      "PYGMY PYINS PYLON PYOID PYRAN PYRES PYRIC PYXES PYXIE PYXIS QAIDS QANAT QOPHS QUACK QUADS QUAFF " +
+      "QUAGS QUAIL QUAIS QUAKE QUAKY QUALE QUALM QUANT QUARE QUARK QUART QUASH QUASI QUASS QUATE QUAYS " +
+      "QUEAN QUEEN QUEER QUELL QUERN QUERY QUEST QUEUE QUEYS QUICK QUIDS QUIET QUIFF QUILL QUILT QUINS " +
+      "QUINT QUIPS QUIPU QUIRE QUIRK QUIRT QUITE QUITS QUODS QUOIN QUOIT QUOTA QUOTE QUOTH QURSH RABAT " +
+      "RABBI RABIC RABID RACED RACER RACES RACKS RACON RADAR RADII RADIO RADIX RADON RAFFS RAFTS RAGAS " +
+      "RAGED RAGEE RAGES RAGGY RAGIS RAIAS RAIDS RAILS RAINS RAINY RAISE RAJAH RAJAS RAJES RAKED RAKEE " +
+      "RAKER RAKES RAKIS RALES RALLY RALPH RAMEE RAMET RAMIE RAMMY RAMPS RAMUS RANCE RANCH RANDS RANDY " +
+      "RANEE RANGE RANGS RANGY RANID RANIS RANKS RANTS RAPED RAPER RAPES RAPHE RAPID RARED RARER RARES " +
+      "RASED RASER RASES RASPS RASPY RATAL RATAN RATCH RATED RATEL RATER RATES RATHE RATIO RATOS RATTY " +
+      "RAVED RAVEL RAVEN RAVER RAVES RAVIN RAWER RAWIN RAWLY RAXED RAXES RAYAH RAYAS RAYED RAYON RAZED " +
+      "RAZEE RAZER RAZES RAZOR REACH REACT READD READS READY REALM REALS REAMS REAPS REARM REARS REATA " +
+      "REAVE REBAR REBBE REBEC REBEL REBID REBOP REBUS REBUT REBUY RECAP RECCE RECKS RECON RECTA RECTI " +
+      "RECTO RECUR RECUT REDAN REDDS REDED REDES REDIA REDID REDIP REDLY REDON REDOS REDOX REDRY REDUB " +
+      "REDUX REDYE REEDS REEDY REEFS REEFY REEKS REEKY REELS REEST REEVE REFED REFEL REFER REFIT REFIX " +
+      "REFLY REFRY REGAL REGES REGMA REGNA REHAB REHEM REIFS REIFY REIGN REINK REINS REIVE REKEY RELAX " +
+      "RELAY RELET RELIC RELIT REMAN REMAP REMET REMEX REMIT REMIX RENAL RENDS RENEW RENIG RENIN RENTE " +
+      "RENTS REOIL REPAY REPEG REPEL REPIN REPLY REPOS REPOT REPPS REPRO RERAN RERIG RERUN RESAW RESAY " +
+      "RESEE RESET RESEW RESID RESIN RESOD RESOW RESTS RETAG RETAX RETCH RETEM RETIA RETIE RETRO RETRY " +
+      "REUSE REVEL REVET REVUE REWAN REWAX REWED REWET REWIN REWON REXES RHEAS RHEUM RHINO RHOMB RHUMB " +
+      "RHYME RHYTA RIALS RIANT RIATA RIBBY RIBES RICED RICER RICES RICIN RICKS RIDER RIDES RIDGE RIDGY " +
+      "RIELS RIFER RIFFS RIFLE RIFTS RIGHT RIGID RIGOR RILED RILES RILEY RILLE RILLS RIMED RIMER RIMES " +
+      "RINDS RINGS RINKS RINSE RIOJA RIOTS RIPED RIPEN RIPER RIPES RISEN RISER RISES RISHI RISKS RISKY " +
+      "RISUS RITES RITZY RIVAL RIVED RIVEN RIVER RIVES RIVET RIYAL ROACH ROADS ROAMS ROANS ROARS ROAST " +
+      "ROBED ROBES ROBIN ROBLE ROBOT ROCKS ROCKY RODEO ROGER ROGUE ROILS ROILY ROLES ROLFS ROLLS ROMAN " +
+      "ROMEO ROMPS RONDO ROODS ROOFS ROOKS ROOKY ROOMS ROOMY ROOSE ROOST ROOTS ROOTY ROPED ROPER ROPES " +
+      "ROPEY ROQUE ROSED ROSES ROSET ROSIN ROTAS ROTCH ROTES ROTIS ROTLS ROTOR ROTOS ROTTE ROUEN ROUES " +
+      "ROUGE ROUGH ROUND ROUPS ROUPY ROUSE ROUST ROUTE ROUTH ROUTS ROVED ROVEN ROVER ROVES ROWAN ROWDY " +
+      "ROWED ROWEL ROWEN ROWER ROWTH ROYAL RUANA RUBES RUBLE RUBUS RUCHE RUCKS RUDDS RUDDY RUDER RUERS " +
+      "RUFFE RUFFS RUGAE RUGAL RUGBY RUING RUINS RULED RULER RULES RUMBA RUMEN RUMMY RUMOR RUMPS RUNES " +
+      "RUNGS RUNIC RUNNY RUNTS RUNTY RUPEE RURAL RUSES RUSHY RUSKS RUSTS RUSTY RUTHS RUTIN RUTTY RYKED " +
+      "RYKES RYNDS RYOTS SABED SABER SABES SABIN SABIR SABLE SABOT SABRA SABRE SACKS SACRA SADES SADHE " +
+      "SADHU SADIS SADLY SAFER SAFES SAGAS SAGER SAGES SAGGY SAGOS SAGUM SAHIB SAICE SAIDS SAIGA SAILS " +
+      "SAINS SAINT SAITH SAJOU SAKER SAKES SAKIS SALAD SALAL SALEP SALES SALIC SALLY SALMI SALOL SALON " +
+      "SALPA SALPS SALSA SALTS SALTY SALVE SALVO SAMBA SAMBO SAMEK SAMPS SANDS SANDY SANED SANER SANES " +
+      "SANGA SANGH SANTO SAPID SAPOR SAPPY SARAN SARDS SAREE SARGE SARIN SARIS SARKS SARKY SAROD SAROS " +
+      "SASIN SASSY SATAY SATED SATEM SATES SATIN SATIS SATYR SAUCE SAUCH SAUCY SAUGH SAULS SAULT SAUNA " +
+      "SAURY SAUTE SAVED SAVER SAVES SAVIN SAVOR SAVOY SAVVY SAWED SAWER SAXES SAYER SAYID SAYST SCABS " +
+      "SCADS SCAGS SCALD SCALE SCALL SCALP SCALY SCAMP SCAMS SCANS SCANT SCAPE SCARE SCARF SCARP SCARS " +
+      "SCART SCARY SCATS SCATT SCAUP SCAUR SCENA SCEND SCENE SCENT SCHAV SCHMO SCHUL SCHWA SCION SCOFF " +
+      "SCOLD SCONE SCOOP SCOOT SCOPE SCOPS SCORE SCORN SCOTS SCOUR SCOUT SCOWL SCOWS SCRAG SCRAM SCRAP " +
+      "SCREE SCREW SCRIM SCRIP SCROD SCRUB SCRUM SCUBA SCUDI SCUDO SCUDS SCUFF SCULK SCULL SCULP SCUMS " +
+      "SCUPS SCURF SCUTA SCUTE SCUTS SEALS SEAMS SEAMY SEARS SEATS SEBUM SECCO SECTS SEDAN SEDER SEDGE " +
+      "SEDGY SEDUM SEEDS SEEDY SEEKS SEELS SEELY SEEMS SEEPS SEEPY SEERS SEGNI SEGNO SEGOS SEGUE SEIFS " +
+      "SEINE SEISE SEISM SEIZE SELAH SELFS SELLE SELLS SELVA SEMEN SEMES SEMIS SENDS SENGI SENNA SENOR " +
+      "SENSA SENSE SENTE SENTI SEPAL SEPIA SEPIC SEPOY SEPTA SEPTS SERAC SERAI SERAL SERED SERER SERES " +
+      "SERFS SERGE SERIF SERIN SEROW SERRY SERUM SERVE SERVO SETAE SETAL SETON SETTS SETUP SEVEN SEVER " +
+      "SEWAN SEWAR SEWED SEWER SEXED SEXES SEXTO SEXTS SHACK SHADE SHADS SHADY SHAFT SHAGS SHAHS SHAKE " +
+      "SHAKO SHAKY SHALE SHALL SHALT SHALY SHAME SHAMS SHANK SHAPE SHARD SHARE SHARK SHARN SHARP SHAUL " +
+      "SHAVE SHAWL SHAWM SHAWN SHAWS SHAYS SHEAF SHEAL SHEAR SHEAS SHEDS SHEEN SHEEP SHEER SHEET SHEIK " +
+      "SHELF SHELL SHEND SHENT SHEOL SHERD SHEWN SHEWS SHIED SHIEL SHIER SHIES SHIFT SHILL SHILY SHIMS " +
+      "SHINE SHINS SHINY SHIPS SHIRE SHIRK SHIRR SHIRT SHIST SHITS SHIVA SHIVE SHIVS SHLEP SHOAL SHOAT " +
+      "SHOCK SHOED SHOER SHOES SHOGS SHOJI SHONE SHOOK SHOOL SHOON SHOOS SHOOT SHOPS SHORE SHORL SHORN " +
+      "SHORT SHOTE SHOTS SHOTT SHOUT SHOVE SHOWN SHOWS SHOWY SHOYU SHRED SHREW SHRIS SHRUB SHRUG SHTIK " +
+      "SHUCK SHULN SHULS SHUNS SHUNT SHUSH SHUTE SHUTS SHYER SHYLY SIALS SIBBS SIBYL SICES SICKO SICKS " +
+      "SIDED SIDES SIDLE SIEGE SIEUR SIEVE SIFTS SIGHS SIGHT SIGIL SIGMA SIGNS SIKER SIKES SILDS SILEX " +
+      "SILKS SILKY SILLS SILLY SILOS SILTS SILTY SILVA SIMAR SIMAS SIMPS SINCE SINES SINEW SINGE SINGS " +
+      "SINHS SINKS SINUS SIPED SIPES SIRED SIREE SIREN SIRES SIRRA SIRUP SISAL SISES SISSY SITAR SITED " +
+      "SITES SITUP SITUS SIVER SIXES SIXMO SIXTE SIXTH SIXTY SIZAR SIZED SIZER SIZES SKAGS SKALD SKATE " +
+      "SKATS SKEAN SKEED SKEEN SKEES SKEET SKEGS SKEIN SKELM SKELP SKENE SKEPS SKEWS SKIDS SKIED SKIER " +
+      "SKIES SKIEY SKIFF SKILL SKIMO SKIMP SKIMS SKINK SKINS SKINT SKIPS SKIRL SKIRR SKIRT SKITE SKITS " +
+      "SKIVE SKOAL SKOSH SKUAS SKULK SKULL SKUNK SKYED SKYEY SLABS SLACK SLAGS SLAIN SLAKE SLAMS SLANG " +
+      "SLANK SLANT SLAPS SLASH SLATE SLATS SLATY SLAVE SLAWS SLAYS SLEDS SLEEK SLEEP SLEET SLEPT SLEWS " +
+      "SLICE SLICK SLIDE SLIER SLILY SLIME SLIMS SLIMY SLING SLINK SLIPE SLIPS SLIPT SLITS SLOBS SLOES " +
+      "SLOGS SLOID SLOJD SLOOP SLOPE SLOPS SLOSH SLOTH SLOTS SLOWS SLOYD SLUBS SLUED SLUES SLUFF SLUGS " +
+      "SLUMP SLUMS SLUNG SLUNK SLURB SLURP SLURS SLUSH SLUTS SLYER SLYLY SLYPE SMACK SMALL SMALT SMARM " +
+      "SMART SMASH SMAZE SMEAR SMEEK SMELL SMELT SMERK SMEWS SMILE SMIRK SMITE SMITH SMOCK SMOGS SMOKE " +
+      "SMOKY SMOLT SMOTE SMUTS SNACK SNAFU SNAGS SNAIL SNAKE SNAKY SNAPS SNARE SNARK SNARL SNASH SNATH " +
+      "SNAWS SNEAK SNEAP SNECK SNEDS SNEER SNELL SNIBS SNICK SNIDE SNIFF SNIPE SNIPS SNITS SNOBS SNOGS " +
+      "SNOOD SNOOK SNOOL SNOOP SNOOT SNORE SNORT SNOTS SNOUT SNOWS SNOWY SNUBS SNUCK SNUFF SNUGS SNYES " +
+      "SOAKS SOAPS SOAPY SOARS SOAVE SOBER SOCKO SOCKS SOCLE SODAS SODDY SODIC SODOM SOFAR SOFAS SOFTA " +
+      "SOFTS SOFTY SOGGY SOILS SOJAS SOKES SOKOL SOLAN SOLAR SOLDI SOLDO SOLED SOLEI SOLES SOLID SOLON " +
+      "SOLOS SOLUM SOLUS SOLVE SOMAS SONAR SONDE SONES SONGS SONIC SONLY SONNY SONSY SOOEY SOOKS SOOTH " +
+      "SOOTS SOOTY SOPHS SOPHY SOPOR SOPPY SORAS SORBS SORDS SOREL SORER SORES SORGO SORNS SORRY SORTS " +
+      "SORUS SOTHS SOTOL SOUGH SOUKS SOULS SOUND SOUPS SOUPY SOURS SOUSE SOUTH SOWAR SOWED SOWER SOYAS " +
+      "SOYUZ SOZIN SPACE SPACY SPADE SPADO SPAED SPAES SPAHI SPAIL SPAIT SPAKE SPALE SPALL SPANG SPANK " +
+      "SPANS SPARE SPARK SPARS SPASM SPATE SPATS SPAWN SPAYS SPEAK SPEAN SPEAR SPECK SPECS SPEED SPEEL " +
+      "SPEER SPEIL SPEIR SPELL SPELT SPEND SPENT SPERM SPEWS SPICA SPICE SPICK SPICS SPICY SPIED SPIEL " +
+      "SPIER SPIES SPIFF SPIKE SPIKS SPIKY SPILE SPILL SPILT SPINE SPINS SPINY SPIRE SPIRT SPIRY SPITE " +
+      "SPITS SPITZ SPIVS SPLAT SPLAY SPLIT SPODE SPOIL SPOKE SPOOF SPOOK SPOOL SPOON SPOOR SPORE SPORT " +
+      "SPOTS SPOUT SPRAG SPRAT SPRAY SPREE SPRIG SPRIT SPRUE SPRUG SPUDS SPUED SPUES SPUME SPUMY SPUNK " +
+      "SPURN SPURS SPURT SPUTA SQUAB SQUAD SQUAT SQUAW SQUEG SQUIB SQUID STABS STACK STADE STAFF STAGE " +
+      "STAGS STAGY STAID STAIG STAIN STAIR STAKE STALE STALK STALL STAMP STAND STANE STANG STANK STAPH " +
+      "STARE STARK STARS START STASH STATE STATS STAVE STAYS STEAD STEAK STEAL STEAM STEED STEEK STEEL " +
+      "STEEP STEER STEIN STELA STELE STEMS STENO STEPS STERE STERN STETS STEWS STICH STICK STIED STIES " +
+      "STIFF STILE STILL STILT STIME STIMY STING STINK STINT STIPE STIRK STIRP STIRS STOAE STOAI STOAS " +
+      "STOAT STOBS STOCK STOGY STOIC STOKE STOLE STOMA STOMP STONE STONY STOOD STOOK STOOL STOOP STOPE " +
+      "STOPS STOPT STORE STORK STORM STORY STOSS STOUP STOUR STOUT STOVE STOWP STOWS STRAP STRAW STRAY " +
+      "STREP STREW STRIA STRIP STROP STROW STROY STRUM STRUT STUBS STUCK STUDS STUDY STUFF STULL STUMP " +
+      "STUMS STUNG STUNK STUNS STUNT STUPA STUPE STURT STYED STYES STYLE STYLI STYMY SUAVE SUBAH SUBAS " +
+      "SUBER SUCKS SUCRE SUDDS SUDOR SUDSY SUEDE SUERS SUETS SUETY SUGAR SUGHS SUING SUINT SUITE SUITS " +
+      "SULCI SULFA SULFO SULKS SULKY SULLY SULUS SUMAC SUMMA SUMOS SUMPS SUNNA SUNNS SUNNY SUNUP SUPER " +
+      "SUPES SUPRA SURAH SURAL SURAS SURDS SURER SURFS SURFY SURGE SURGY SURLY SURRA SUSHI SUTRA SUTTA " +
+      "SWABS SWAGE SWAGS SWAIL SWAIN SWALE SWAMI SWAMP SWAMY SWANG SWANK SWANS SWAPS SWARD SWARE SWARF " +
+      "SWARM SWART SWASH SWATH SWATS SWAYS SWEAR SWEAT SWEDE SWEEP SWEER SWEET SWELL SWEPT SWIFT SWIGS " +
+      "SWILL SWIMS SWINE SWING SWINK SWIPE SWIRL SWISH SWISS SWITH SWIVE SWOBS SWOON SWOOP SWOPS SWORD " +
+      "SWORE SWORN SWOTS SWOUN SWUNG SYCEE SYCES SYKES SYLIS SYLPH SYLVA SYNCH SYNCS SYNOD SYNTH SYPHS " +
+      "SYREN SYRUP SYSOP TABBY TABER TABES TABID TABLA TABLE TABOO TABOR TABUN TABUS TACES TACET TACHE " +
+      "TACHS TACIT TACKS TACKY TACOS TACTS TAELS TAFFY TAFIA TAHRS TAIGA TAILS TAINS TAINT TAJES TAKEN " +
+      "TAKER TAKES TAKIN TALAR TALAS TALCS TALER TALES TALKS TALKY TALLY TALON TALUK TALUS TAMAL TAMED " +
+      "TAMER TAMES TAMIS TAMMY TAMPS TANGO TANGS TANGY TANKA TANKS TANSY TANTO TAPAS TAPED TAPER TAPES " +
+      "TAPIR TAPIS TARDO TARDY TARED TARES TARGE TARNS TAROC TAROK TAROS TAROT TARPS TARRE TARRY TARSI " +
+      "TARTS TARTY TASKS TASSE TASTE TASTY TATAR TATER TATES TATTY TAUNT TAUPE TAUTS TAWED TAWER TAWIE " +
+      "TAWNY TAWSE TAXED TAXER TAXES TAXIS TAXON TAXUS TAZZA TAZZE TEACH TEAKS TEALS TEAMS TEARS TEARY " +
+      "TEASE TEATS TECHY TECTA TEDDY TEELS TEEMS TEENS TEENY TEETH TEFFS TEGUA TEIID TEIND TELAE TELES " +
+      "TELEX TELIA TELIC TELLS TELLY TELOI TELOS TEMPI TEMPO TEMPS TEMPT TENCH TENDS TENET TENIA TENON " +
+      "TENOR TENSE TENTH TENTS TENTY TEPAL TEPAS TEPEE TEPID TEPOY TERAI TERCE TERGA TERMS TERNE TERNS " +
+      "TERRA TERRY TERSE TESLA TESTA TESTS TESTY TETHS TETRA TEUCH TEUGH TEWED TEXAS TEXTS THACK THANE " +
+      "THANK THARM THAWS THEBE THECA THEFT THEGN THEIN THEIR THEME THENS THERE THERM THESE THETA THEWS " +
+      "THEWY THICK THIEF THIGH THILL THINE THING THINK THINS THIOL THIRD THIRL THOLE THONG THORN THORO " +
+      "THORP THOSE THOUS THRAW THREE THREW THRIP THROB THROE THROW THRUM THUDS THUGS THUJA THUMB THUMP " +
+      "THUNK THURL THUYA THYME THYMI THYMY TIARA TIBIA TICAL TICKS TIDAL TIDED TIDES TIERS TIFFS TIGER " +
+      "TIGHT TIGON TIKES TIKIS TILAK TILDE TILED TILER TILES TILLS TILTH TILTS TIMED TIMER TIMES TIMID " +
+      "TINCT TINEA TINED TINES TINGE TINGS TINNY TINTS TIPIS TIPPY TIPSY TIRED TIRES TIRLS TIROS TITAN " +
+      "TITER TITHE TITIS TITLE TITRE TITTY TIZZY TOADS TOADY TOAST TODAY TODDY TOFFS TOFFY TOFTS TOFUS " +
+      "TOGAE TOGAS TOGUE TOILE TOILS TOITS TOKAY TOKED TOKEN TOKER TOKES TOLAN TOLAS TOLED TOLES TOLLS " +
+      "TOLUS TOLYL TOMAN TOMBS TOMES TOMMY TONAL TONDI TONDO TONED TONER TONES TONEY TONGA TONGS TONIC " +
+      "TONNE TONUS TOOLS TOONS TOOTH TOOTS TOPAZ TOPED TOPEE TOPER TOPES TOPHE TOPHI TOPHS TOPIC TOPIS " +
+      "TOPOI TOPOS TOQUE TORAH TORAS TORCH TORCS TORES TORIC TORII TOROS TOROT TORSE TORSI TORSK TORSO " +
+      "TORTE TORTS TORUS TOTAL TOTED TOTEM TOTER TOTES TOUCH TOUGH TOURS TOUSE TOUTS TOWED TOWEL TOWER " +
+      "TOWIE TOWNS TOWNY TOXIC TOXIN TOYED TOYER TOYON TOYOS TRACE TRACK TRACT TRADE TRAGI TRAIK TRAIL " +
+      "TRAIN TRAIT TRAMP TRAMS TRANK TRANQ TRANS TRAPS TRAPT TRASH TRASS TRAVE TRAWL TRAYS TREAD TREAT " +
+      "TREED TREEN TREES TREKS TREND TRESS TRETS TREWS TREYS TRIAC TRIAD TRIAL TRIBE TRICE TRICK TRIED " +
+      "TRIER TRIES TRIGO TRIGS TRIKE TRILL TRIMS TRINE TRIOL TRIOS TRIPE TRIPS TRITE TROAK TROCK TRODE " +
+      "TROIS TROKE TROLL TROMP TRONA TRONE TROOP TROOZ TROPE TROTH TROTS TROUT TROVE TROWS TROYS TRUCE " +
+      "TRUCK TRUED TRUER TRUES TRUGS TRULL TRULY TRUMP TRUNK TRUSS TRUST TRUTH TRYMA TRYST TSADE TSADI " +
+      "TSARS TSKED TSUBA TUBAE TUBAL TUBAS TUBBY TUBED TUBER TUBES TUCKS TUFAS TUFFS TUFTS TUFTY TULES " +
+      "TULIP TULLE TUMID TUMMY TUMOR TUMPS TUNAS TUNED TUNER TUNES TUNGS TUNIC TUNNY TUPIK TUQUE TURBO " +
+      "TURDS TURFS TURFY TURKS TURNS TURPS TUSHY TUSKS TUTEE TUTOR TUTTI TUTTY TUTUS TUXES TUYER TWAES " +
+      "TWAIN TWANG TWATS TWEAK TWEED TWEEN TWEET TWERP TWICE TWIER TWIGS TWILL TWINE TWINS TWINY TWIRL " +
+      "TWIRP TWIST TWITS TWIXT TWYER TYEES TYERS TYING TYKES TYNED TYNES TYPAL TYPED TYPES TYPEY TYPIC " +
+      "TYPOS TYPPS TYRED TYRES TYROS TYTHE TZARS UDDER UHLAN UKASE ULAMA ULANS ULCER ULEMA ULNAD ULNAE " +
+      "ULNAR ULNAS ULPAN ULTRA ULVAS UMBEL UMBER UMBOS UMBRA UMIAC UMIAK UMIAQ UMPED UNAIS UNAPT UNARM " +
+      "UNARY UNAUS UNBAN UNBAR UNBID UNBOX UNCAP UNCIA UNCLE UNCOS UNCOY UNCUS UNCUT UNDEE UNDER UNDID " +
+      "UNDUE UNFED UNFIT UNFIX UNGOT UNHAT UNHIP UNIFY UNION UNITE UNITS UNITY UNLAY UNLED UNLET UNLIT " +
+      "UNMAN UNMET UNMEW UNMIX UNPEG UNPEN UNPIN UNRIG UNRIP UNSAY UNSET UNSEW UNSEX UNTIE UNTIL UNWED " +
+      "UNWIT UNWON UNZIP UPBOW UPBYE UPDOS UPDRY UPEND UPLIT UPPED UPPER UPSET URAEI URARE URARI URASE " +
+      "URATE URBAN URBIA UREAL UREAS UREDO UREIC URGED URGER URGES URIAL URINE URSAE USAGE USERS USHER " +
+      "USING USNEA USQUE USUAL USURP USURY UTERI UTILE UTTER UVEAL UVEAS UVULA VACUA VAGAL VAGUE VAGUS " +
+      "VAILS VAIRS VAKIL VALES VALET VALID VALOR VALSE VALUE VALVE VAMPS VANDA VANED VANES VANGS VAPID " +
+      "VAPOR VARAS VARIA VARIX VARNA VARUS VARVE VASAL VASES VASTS VASTY VATIC VATUS VAULT VAUNT VEALS " +
+      "VEALY VEENA VEEPS VEERS VEERY VEGAN VEGIE VEILS VEINS VEINY VELAR VELDS VELDT VELUM VENAE VENAL " +
+      "VENDS VENGE VENIN VENOM VENTS VENUE VERBS VERGE VERSE VERSO VERST VERTS VERTU VERVE VESTA VESTS " +
+      "VETCH VEXED VEXER VEXES VEXIL VIALS VIAND VIBES VICAR VICED VICES VICHY VIDEO VIERS VIEWS VIEWY " +
+      "VIGAS VIGIL VIGOR VILER VILLA VILLI VILLS VIMEN VINAL VINAS VINCA VINED VINES VINIC VINOS VINYL " +
+      "VIOLA VIOLS VIPER VIRAL VIREO VIRES VIRGA VIRID VIRLS VIRTU VIRUS VISAS VISED VISES VISIT VISOR " +
+      "VISTA VITAE VITAL VITTA VIVAS VIVID VIXEN VIZIR VIZOR VOCAL VOCES VODKA VODUN VOGIE VOGUE VOICE " +
+      "VOIDS VOILA VOILE VOLAR VOLED VOLES VOLTA VOLTE VOLTI VOLTS VOLVA VOMER VOMIT VOTED VOTER VOTES " +
+      "VOUCH VOWED VOWEL VOWER VROOM VROUW VROWS VUGGS VUGGY VUGHS VULGO VULVA VYING WACKE WACKO WACKS " +
+      "WACKY WADDY WADED WADER WADES WADIS WAFER WAFFS WAFTS WAGED WAGER WAGES WAGON WAHOO WAIFS WAILS " +
+      "WAINS WAIRS WAIST WAITS WAIVE WAKED WAKEN WAKER WAKES WALED WALER WALES WALKS WALLA WALLS WALLY " +
+      "WALTZ WAMES WAMUS WANDS WANED WANES WANEY WANLY WANTS WARDS WARED WARES WARKS WARMS WARNS WARPS " +
+      "WARTS WARTY WASHY WASPS WASPY WASTE WASTS WATAP WATCH WATER WATTS WAUGH WAUKS WAULS WAVED WAVER " +
+      "WAVES WAVEY WAWLS WAXED WAXEN WAXER WAXES WEAKS WEALD WEALS WEANS WEARS WEARY WEAVE WEBBY WEBER " +
+      "WECHT WEDEL WEDGE WEDGY WEEDS WEEDY WEEKS WEENS WEENY WEEPS WEEPY WEEST WEETS WEFTS WEIGH WEIRD " +
+      "WEIRS WEKAS WELCH WELDS WELLS WELLY WELSH WELTS WENCH WENDS WENNY WESTS WETLY WHACK WHALE WHAMO " +
+      "WHAMS WHANG WHAPS WHARF WHATS WHAUP WHEAL WHEAT WHEEL WHEEN WHEEP WHEEZ WHELK WHELM WHELP WHENS " +
+      "WHERE WHETS WHEWS WHEYS WHICH WHIDS WHIFF WHIGS WHILE WHIMS WHINE WHINS WHINY WHIPS WHIPT WHIRL " +
+      "WHIRR WHIRS WHISH WHISK WHIST WHITE WHITS WHITY WHIZZ WHOLE WHOMP WHOOF WHOOP WHOPS WHORE WHORL " +
+      "WHORT WHOSE WHOSO WHUMP WICKS WIDDY WIDEN WIDER WIDES WIDOW WIDTH WIELD WIFED WIFES WIFTY WIGAN " +
+      "WIGGY WIGHT WILCO WILDS WILED WILES WILLS WILLY WILTS WIMPS WIMPY WINCE WINCH WINDS WINDY WINED " +
+      "WINES WINEY WINGS WINGY WINKS WINOS WINZE WIPED WIPER WIPES WIRED WIRER WIRES WIRRA WISED WISER " +
+      "WISES WISHA WISPS WISPY WISTS WITAN WITCH WITED WITES WITHE WITHY WITTY WIVED WIVER WIVES WIZEN " +
+      "WIZES WOADS WOALD WODGE WOFUL WOKEN WOLDS WOLFS WOMAN WOMBS WOMBY WOMEN WONKS WONKY WONTS WOODS " +
+      "WOODY WOOED WOOER WOOFS WOOLS WOOLY WOOPS WOOSH WOOZY WORDS WORDY WORKS WORLD WORMS WORMY WORRY " +
+      "WORSE WORST WORTH WORTS WOULD WOUND WOVEN WOWED WRACK WRANG WRAPS WRAPT WRATH WREAK WRECK WRENS " +
+      "WREST WRICK WRIED WRIER WRIES WRING WRIST WRITE WRITS WRONG WROTE WROTH WRUNG WRYER WRYLY WURST " +
+      "WUSSY WYLED WYLES WYNDS WYNNS WYTED WYTES XEBEC XENIA XENIC XENON XERIC XEROX XERUS XYLAN XYLEM " +
+      "XYLOL XYLYL XYSTI XYSTS YACHT YACKS YAFFS YAGER YAGIS YAHOO YAIRD YAMEN YAMUN YANGS YANKS YAPOK " +
+      "YAPON YARDS YARER YARNS YAUDS YAULD YAUPS YAWED YAWLS YAWNS YAWPS YEANS YEARN YEARS YEAST YECCH " +
+      "YECHS YECHY YEGGS YELKS YELLS YELPS YENTA YENTE YERBA YERKS YESES YETIS YETTS YEUKS YEUKY YIELD " +
+      "YIKES YILLS YINCE YIPES YIRDS YIRRS YIRTH YLEMS YOBBO YOCKS YODEL YODHS YODLE YOGAS YOGEE YOGHS " +
+      "YOGIC YOGIN YOGIS YOKED YOKEL YOKES YOLKS YOLKY YOMIM YONIC YONIS YORES YOUNG YOURN YOURS YOUSE " +
+      "YOUTH YOWED YOWES YOWIE YOWLS YUANS YUCAS YUCCA YUCCH YUCKS YUCKY YUGAS YULAN YULES YUMMY YUPON " +
+      "YURTA YURTS ZAIRE ZAMIA ZANZA ZAPPY ZARFS ZAXES ZAYIN ZAZEN ZEALS ZEBEC ZEBRA ZEBUS ZEINS ZERKS " +
+      "ZEROS ZESTS ZESTY ZETAS ZIBET ZILCH ZILLS ZINCS ZINCY ZINEB ZINGS ZINGY ZINKY ZIPPY ZIRAM ZITIS " +
+      "ZIZIT ZLOTE ZLOTY ZOEAE ZOEAL ZOEAS ZOMBI ZONAL ZONED ZONER ZONES ZONKS ZOOID ZOOKS ZOOMS ZOONS " +
+      "ZOOTY ZORIL ZORIS ZOWIE ZYMES"
+    ).split(" "));
+
+    /**
+     * ============================================================================
+     * 2. CONSTANTS & STORAGE KEYS
+     * ============================================================================
+     */
+    const ROWS = 6;
+    const COLS = 5;
+    const STORAGE_KEYS = {
+      STATS: "comfyword_stats_v1",
+      SETTINGS: "comfyword_settings_v1",
+      GAME: "comfyword_game_v1",
+      USED_WORDS: "comfyword_used_words_v1"
+    };
+
+    const WIN_MESSAGES = [
+      "Genius!",
+      "Magnificent!",
+      "Impressive!",
+      "Splendid!",
+      "Great!",
+      "Phew!"
+    ];
+
+    const STATE_PRIORITY = {
+      absent: 1,
+      present: 2,
+      correct: 3
+    };
+
+    const KEYBOARD_LAYOUT = [
+      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+      ["SPACER", "A", "S", "D", "F", "G", "H", "J", "K", "L", "SPACER"],
+      ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "BACKSPACE"]
+    ];
+
+    /**
+     * ============================================================================
+     * 3. APPLICATION STATE
+     * ============================================================================
+     */
+    let gameState = {
+      targetWord: "",
+      gameNumber: 1,
+      guesses: [],          // Array of submitted 5-letter uppercase strings
+      evaluations: [],      // Array of arrays of 'correct' | 'present' | 'absent'
+      currentGuess: "",     // Current row letters being typed (0..5 chars)
+      status: "IN_PROGRESS", // "IN_PROGRESS" | "WON" | "LOST"
+      recorded: false
+    };
+
+    let stats = {
+      played: 0,
+      won: 0,
+      currentStreak: 0,
+      maxStreak: 0,
+      distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+      lastWinRow: null
+    };
+
+    let settings = {
+      darkTheme: false,
+      highContrast: false,
+      hardMode: false
+    };
+
+    let usedTargetWords = [];
+    let isAnimating = false;
+    const keyStates = {}; // Map of 'A'..'Z' -> 'absent' | 'present' | 'correct'
+    const tileEls = [];   // 2D array [row][col] of DOM tile elements
+    const rowEls = [];    // 1D array [row] of DOM row elements
+    const keyEls = {};    // Map of key label -> DOM button element
+
+    /**
+     * ============================================================================
+     * 4. STORAGE & PERSISTENCE HELPERS
+     * ============================================================================
+     */
+    function cleanCount(value, max = 1000000) {
+      const n = Math.floor(Number(value));
+      return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0;
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedStats = localStorage.getItem(STORAGE_KEYS.STATS);
+        if (savedStats) {
+          const parsed = JSON.parse(savedStats);
+          stats = {
+            played: cleanCount(parsed.played),
+            won: cleanCount(parsed.won),
+            currentStreak: cleanCount(parsed.currentStreak),
+            maxStreak: cleanCount(parsed.maxStreak),
+            distribution: {
+              1: cleanCount(parsed.distribution?.[1]),
+              2: cleanCount(parsed.distribution?.[2]),
+              3: cleanCount(parsed.distribution?.[3]),
+              4: cleanCount(parsed.distribution?.[4]),
+              5: cleanCount(parsed.distribution?.[5]),
+              6: cleanCount(parsed.distribution?.[6])
+            },
+            lastWinRow: [1,2,3,4,5,6].includes(parsed.lastWinRow) ? parsed.lastWinRow : null
+          };
+          stats.won = Math.min(stats.won, stats.played);
+          stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+        }
+
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          settings.darkTheme = Boolean(parsed.darkTheme);
+          settings.highContrast = Boolean(parsed.highContrast);
+          settings.hardMode = Boolean(parsed.hardMode);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          settings.darkTheme = true;
+        }
+
+        const savedUsed = localStorage.getItem(STORAGE_KEYS.USED_WORDS);
+        if (savedUsed) {
+          const parsedUsed = JSON.parse(savedUsed);
+          if (Array.isArray(parsedUsed)) {
+            usedTargetWords = Array.from(new Set(parsedUsed.filter(w => TARGET_WORDS.includes(w))));
+          }
+        }
+
+        const savedGame = localStorage.getItem(STORAGE_KEYS.GAME);
+        if (savedGame) {
+          const parsedGame = JSON.parse(savedGame);
+          if (
+            parsedGame &&
+            typeof parsedGame.targetWord === "string" &&
+            TARGET_WORDS.includes(parsedGame.targetWord) &&
+            Array.isArray(parsedGame.guesses) &&
+            parsedGame.guesses.length <= ROWS &&
+            parsedGame.guesses.every(g => typeof g === "string" && VALID_GUESSES.has(g))
+          ) {
+            const guesses = parsedGame.guesses.slice(0, ROWS);
+            const won = guesses.length > 0 && guesses[guesses.length - 1] === parsedGame.targetWord;
+            const status = won ? "WON" : (guesses.length >= ROWS ? "LOST" : "IN_PROGRESS");
+            gameState = {
+              targetWord: parsedGame.targetWord,
+              gameNumber: Math.max(1, cleanCount(parsedGame.gameNumber) || 1),
+              guesses,
+              evaluations: guesses.map(g => evaluateGuess(g, parsedGame.targetWord)),
+              currentGuess: status === "IN_PROGRESS" && typeof parsedGame.currentGuess === "string" && /^[A-Z]{0,5}$/.test(parsedGame.currentGuess) ? parsedGame.currentGuess : "",
+              status,
+              recorded: parsedGame.recorded === true
+            };
+            if (!usedTargetWords.includes(gameState.targetWord)) usedTargetWords.push(gameState.targetWord);
+            return true;
+          }
+        }
+      } catch (err) {
+        console.warn("Storage load skipped:", err);
+      }
+      return false;
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats));
+      } catch (err) {
+        console.warn("Failed to save stats:", err);
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      } catch (err) {
+        console.warn("Failed to save settings:", err);
+      }
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.GAME, JSON.stringify(gameState));
+        localStorage.setItem(STORAGE_KEYS.USED_WORDS, JSON.stringify(usedTargetWords));
+      } catch (err) {
+        console.warn("Failed to save game state:", err);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. CORE EVALUATION ALGORITHM (TWO-PASS DUPLICATE LOGIC)
+     * ============================================================================
+     */
+    function evaluateGuess(guess, target) {
+      const result = Array(COLS).fill("absent");
+      const targetChars = target.split("");
+      const guessChars = guess.split("");
+      const remainingCounts = {};
+
+      // Pass 1: Mark exact positional matches ('correct') & count unmatched target letters
+      for (let i = 0; i < COLS; i++) {
+        if (guessChars[i] === targetChars[i]) {
+          result[i] = "correct";
+        } else {
+          const tChar = targetChars[i];
+          remainingCounts[tChar] = (remainingCounts[tChar] || 0) + 1;
+        }
+      }
+
+      // Pass 2: Mark misplaced letters ('present') up to remaining available target counts
+      for (let i = 0; i < COLS; i++) {
+        if (result[i] !== "correct") {
+          const gChar = guessChars[i];
+          if (remainingCounts[gChar] > 0) {
+            result[i] = "present";
+            remainingCounts[gChar]--;
+          }
+        }
+      }
+
+      return result;
+    }
+
+    /**
+     * Hard Mode validation: verifies all previously revealed green positions
+     * and yellow letters are honored in the new guess.
+     */
+    function validateHardMode(guess) {
+      for (let r = 0; r < gameState.guesses.length; r++) {
+        const prevGuess = gameState.guesses[r];
+        const prevEval = gameState.evaluations[r];
+
+        // Check exact green positions first
+        for (let c = 0; c < COLS; c++) {
+          if (prevEval[c] === "correct" && guess[c] !== prevGuess[c]) {
+            const ordinal = ["1st", "2nd", "3rd", "4th", "5th"][c];
+            return `${ordinal} letter must be ${prevGuess[c]}`;
+          }
+        }
+
+        // Check required yellow/green minimum letter frequencies
+        const requiredCounts = {};
+        for (let c = 0; c < COLS; c++) {
+          if (prevEval[c] === "correct" || prevEval[c] === "present") {
+            const ch = prevGuess[c];
+            requiredCounts[ch] = (requiredCounts[ch] || 0) + 1;
+          }
+        }
+
+        const guessCounts = {};
+        for (const ch of guess) {
+          guessCounts[ch] = (guessCounts[ch] || 0) + 1;
+        }
+
+        for (const [ch, minCount] of Object.entries(requiredCounts)) {
+          if ((guessCounts[ch] || 0) < minCount) {
+            return `Guess must contain ${ch}`;
+          }
+        }
+      }
+      return null;
+    }
+
+    /**
+     * ============================================================================
+     * 6. UI CONSTRUCTION & RESPONSIVE BOARD SIZING
+     * ============================================================================
+     */
+    function buildBoardDOM() {
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+      tileEls.length = 0;
+      rowEls.length = 0;
+
+      for (let r = 0; r < ROWS; r++) {
+        const rowEl = document.createElement("div");
+        rowEl.className = "board-row";
+        rowEl.setAttribute("role", "row");
+        const rowTiles = [];
+
+        for (let c = 0; c < COLS; c++) {
+          const tileEl = document.createElement("div");
+          tileEl.className = "tile";
+          tileEl.setAttribute("role", "gridcell");
+          tileEl.setAttribute("aria-label", `Row ${r + 1}, Column ${c + 1}`);
+          rowEl.appendChild(tileEl);
+          rowTiles.push(tileEl);
+        }
+
+        boardEl.appendChild(rowEl);
+        rowEls.push(rowEl);
+        tileEls.push(rowTiles);
+      }
+    }
+
+    function buildKeyboardDOM() {
+      const keyboardEl = document.getElementById("keyboard");
+      keyboardEl.innerHTML = "";
+
+      KEYBOARD_LAYOUT.forEach(rowKeys => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "keyboard-row";
+
+        rowKeys.forEach(keyVal => {
+          if (keyVal === "SPACER") {
+            const spacer = document.createElement("div");
+            spacer.className = "key-spacer";
+            rowEl.appendChild(spacer);
+            return;
+          }
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "key";
+          btn.dataset.key = keyVal;
+
+          if (keyVal === "ENTER") {
+            btn.classList.add("wide");
+            btn.textContent = "ENTER";
+            btn.setAttribute("aria-label", "Enter");
+          } else if (keyVal === "BACKSPACE") {
+            btn.classList.add("wide");
+            btn.setAttribute("aria-label", "Backspace");
+            btn.innerHTML = `
+              <svg viewBox="0 0 24 24">
+                <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                <line x1="18" y1="9" x2="12" y2="15"></line>
+                <line x1="12" y1="9" x2="18" y2="15"></line>
+              </svg>
+            `;
+          } else {
+            btn.textContent = keyVal;
+            btn.setAttribute("aria-label", keyVal);
+          }
+
+          btn.addEventListener("click", () => {
+            btn.blur();
+            handleInput(keyVal);
+          });
+
+          rowEl.appendChild(btn);
+          keyEls[keyVal] = btn;
+        });
+
+        keyboardEl.appendChild(rowEl);
+      });
+    }
+
+    function resizeBoard() {
+      const wrapper = document.getElementById("board-wrapper");
+      const board = document.getElementById("board");
+      if (!wrapper || !board) return;
+
+      const availW = wrapper.clientWidth - 20;
+      const availH = wrapper.clientHeight - 16;
+      const aspectRatio = COLS / ROWS; // 5 / 6
+
+      let boardH = Math.min(availH, 420);
+      let boardW = boardH * aspectRatio;
+
+      if (boardW > availW) {
+        boardW = availW;
+        boardH = boardW / aspectRatio;
+      }
+
+      board.style.width = `${Math.max(120, Math.floor(boardW))}px`;
+      board.style.height = `${Math.max(144, Math.floor(boardH))}px`;
+    }
+
+    /**
+     * ============================================================================
+     * 7. RENDERING & STATE SYNCHRONIZATION
+     * ============================================================================
+     */
+    function applyThemeAndContrast() {
+      document.documentElement.setAttribute("data-theme", settings.darkTheme ? "dark" : "light");
+      document.documentElement.setAttribute("data-contrast", settings.highContrast ? "high" : "normal");
+
+      const darkToggle = document.getElementById("toggle-dark-theme");
+      const contrastToggle = document.getElementById("toggle-high-contrast");
+      const hardToggle = document.getElementById("toggle-hard-mode");
+      if (darkToggle) darkToggle.checked = settings.darkTheme;
+      if (contrastToggle) contrastToggle.checked = settings.highContrast;
+      if (hardToggle) hardToggle.checked = settings.hardMode;
+
+      // Update header theme icon (Sun in dark mode, Moon in light mode)
+      const themeIcon = document.getElementById("theme-icon");
+      if (themeIcon) {
+        if (settings.darkTheme) {
+          themeIcon.innerHTML = `
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          `;
+        } else {
+          themeIcon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+        }
+      }
+    }
+
+    function updateKeyState(letter, newState) {
+      const current = keyStates[letter];
+      const currentPrio = current ? STATE_PRIORITY[current] : 0;
+      const newPrio = STATE_PRIORITY[newState] || 0;
+
+      if (newPrio > currentPrio) {
+        keyStates[letter] = newState;
+        const btn = keyEls[letter];
+        if (btn) {
+          btn.dataset.state = newState;
+        }
+      }
+    }
+
+    function renderFullBoardFromState() {
+      // Clear keyboard states
+      Object.keys(keyStates).forEach(k => delete keyStates[k]);
+      Object.values(keyEls).forEach(btn => {
+        delete btn.dataset.state;
+      });
+
+      // Reset all tiles
+      for (let r = 0; r < ROWS; r++) {
+        rowEls[r].classList.remove("shake");
+        for (let c = 0; c < COLS; c++) {
+          const tile = tileEls[r][c];
+          tile.textContent = "";
+          tile.className = "tile";
+          delete tile.dataset.state;
+        }
+      }
+
+      // Render submitted rows
+      for (let r = 0; r < gameState.guesses.length; r++) {
+        const guess = gameState.guesses[r];
+        const evaluation = gameState.evaluations[r];
+        for (let c = 0; c < COLS; c++) {
+          const tile = tileEls[r][c];
+          tile.textContent = guess[c];
+          tile.dataset.state = evaluation[c];
+          updateKeyState(guess[c], evaluation[c]);
+        }
+      }
+
+      // Render active row in progress
+      if (gameState.status === "IN_PROGRESS" && gameState.guesses.length < ROWS) {
+        const activeRow = gameState.guesses.length;
+        for (let c = 0; c < gameState.currentGuess.length; c++) {
+          const tile = tileEls[activeRow][c];
+          tile.textContent = gameState.currentGuess[c];
+          tile.dataset.state = "tbd";
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 8. GAMEPLAY FLOW & ANIMATIONS
+     * ============================================================================
+     */
+    function pickNextTargetWord() {
+      const usedSet = new Set(usedTargetWords);
+      let available = TARGET_WORDS.filter(w => !usedSet.has(w));
+      if (available.length === 0) {
+        usedTargetWords = [];
+        available = [...TARGET_WORDS];
+      }
+      const chosen = available[Math.floor(Math.random() * available.length)];
+      usedTargetWords.push(chosen);
+      return chosen;
+    }
+
+    function startNewGame(incrementNumber = true) {
+      if (isAnimating) return;
+
+      clearPersistentToasts();
+      const nextWord = pickNextTargetWord();
+      gameState = {
+        targetWord: nextWord,
+        gameNumber: incrementNumber ? gameState.gameNumber + 1 : gameState.gameNumber,
+        guesses: [],
+        evaluations: [],
+        currentGuess: "",
+        status: "IN_PROGRESS",
+        recorded: false
+      };
+
+      stats.lastWinRow = null;
+      saveStats();
+      saveGame();
+      renderFullBoardFromState();
+    }
+
+    function handleInput(key) {
+      if (isAnimating) return;
+      if (isAnyModalOpen()) return;
+      if (gameState.status !== "IN_PROGRESS") return;
+
+      if (key === "BACKSPACE") {
+        deleteLetter();
+      } else if (key === "ENTER") {
+        submitGuess();
+      } else if (/^[A-Z]$/.test(key)) {
+        addLetter(key);
+      }
+    }
+
+    function addLetter(letter) {
+      if (gameState.currentGuess.length >= COLS) return;
+
+      const row = gameState.guesses.length;
+      const col = gameState.currentGuess.length;
+      gameState.currentGuess += letter;
+
+      const tile = tileEls[row][col];
+      tile.textContent = letter;
+      tile.dataset.state = "tbd";
+      tile.classList.remove("pop");
+      void tile.offsetWidth; // trigger reflow for repeated pop
+      tile.classList.add("pop");
+
+      saveGame();
+    }
+
+    function deleteLetter() {
+      if (gameState.currentGuess.length === 0) return;
+
+      const row = gameState.guesses.length;
+      const col = gameState.currentGuess.length - 1;
+      gameState.currentGuess = gameState.currentGuess.slice(0, -1);
+
+      const tile = tileEls[row][col];
+      tile.textContent = "";
+      delete tile.dataset.state;
+      tile.classList.remove("pop");
+
+      saveGame();
+    }
+
+    function shakeCurrentRow(message) {
+      const row = gameState.guesses.length;
+      const rowEl = rowEls[row];
+      if (rowEl) {
+        rowEl.classList.remove("shake");
+        void rowEl.offsetWidth;
+        rowEl.classList.add("shake");
+      }
+      showToast(message);
+    }
+
+    function submitGuess() {
+      const guess = gameState.currentGuess;
+
+      if (guess.length < COLS) {
+        shakeCurrentRow("Not enough letters");
+        return;
+      }
+
+      if (!VALID_GUESSES.has(guess)) {
+        shakeCurrentRow("Not in word list");
+        return;
+      }
+
+      if (settings.hardMode) {
+        const hardError = validateHardMode(guess);
+        if (hardError) {
+          shakeCurrentRow(hardError);
+          return;
+        }
+      }
+
+      const rowIndex = gameState.guesses.length;
+      const evaluation = evaluateGuess(guess, gameState.targetWord);
+
+      gameState.guesses.push(guess);
+      gameState.evaluations.push(evaluation);
+      gameState.currentGuess = "";
+
+      const isWin = evaluation.every(state => state === "correct");
+      const isLoss = !isWin && gameState.guesses.length >= ROWS;
+
+      if (isWin) {
+        gameState.status = "WON";
+      } else if (isLoss) {
+        gameState.status = "LOST";
+      }
+
+      if ((isWin || isLoss) && !gameState.recorded) {
+        gameState.recorded = true;
+        if (isWin) recordWin(rowIndex + 1); else recordLoss();
+      }
+      saveGame();
+      animateRowReveal(rowIndex, guess, evaluation, isWin, isLoss);
+    }
+
+    function animateRowReveal(rowIndex, guess, evaluation, isWin, isLoss) {
+      isAnimating = true;
+      const STAGGER_MS = 270;
+      const FLIP_HALF_MS = 230;
+
+      for (let c = 0; c < COLS; c++) {
+        const tile = tileEls[rowIndex][c];
+        const delay = c * STAGGER_MS;
+
+        setTimeout(() => {
+          tile.classList.add("flip-in");
+
+          setTimeout(() => {
+            tile.classList.remove("flip-in");
+            tile.dataset.state = evaluation[c];
+            tile.classList.add("flip-out");
+          }, FLIP_HALF_MS);
+        }, delay);
+      }
+
+      const totalRevealDuration = (COLS - 1) * STAGGER_MS + FLIP_HALF_MS * 2 + 40;
+
+      setTimeout(() => {
+        // Update on-screen keyboard colors after tiles finish flipping
+        for (let c = 0; c < COLS; c++) {
+          updateKeyState(guess[c], evaluation[c]);
+        }
+
+        if (isWin) {
+          triggerWinBounce(rowIndex);
+          showToast(WIN_MESSAGES[rowIndex] || "Splendid!", 2200);
+
+          setTimeout(() => {
+            isAnimating = false;
+            openStatsModal();
+          }, 1450);
+        } else if (isLoss) {
+          showToast(gameState.targetWord, 0, true); // Persistent until new game
+
+          setTimeout(() => {
+            isAnimating = false;
+            openStatsModal();
+          }, 1600);
+        } else {
+          isAnimating = false;
+        }
+      }, totalRevealDuration);
+    }
+
+    function triggerWinBounce(rowIndex) {
+      for (let c = 0; c < COLS; c++) {
+        const tile = tileEls[rowIndex][c];
+        setTimeout(() => {
+          tile.classList.remove("flip-out");
+          tile.classList.add("bounce");
+        }, c * 90);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 9. STATISTICS & SHARE
+     * ============================================================================
+     */
+    function recordWin(attemptsUsed) {
+      stats.played += 1;
+      stats.won += 1;
+      stats.currentStreak += 1;
+      if (stats.currentStreak > stats.maxStreak) {
+        stats.maxStreak = stats.currentStreak;
+      }
+      stats.distribution[attemptsUsed] = (stats.distribution[attemptsUsed] || 0) + 1;
+      stats.lastWinRow = attemptsUsed;
+      saveStats();
+    }
+
+    function recordLoss() {
+      stats.played += 1;
+      stats.currentStreak = 0;
+      stats.lastWinRow = null;
+      saveStats();
+    }
+
+    function renderStatsModal() {
+      document.getElementById("stat-played").textContent = stats.played;
+      const winPct = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+      document.getElementById("stat-win-pct").textContent = winPct;
+      document.getElementById("stat-streak").textContent = stats.currentStreak;
+      document.getElementById("stat-max-streak").textContent = stats.maxStreak;
+
+      const chartEl = document.getElementById("dist-chart");
+      chartEl.innerHTML = "";
+
+      const counts = [1, 2, 3, 4, 5, 6].map(n => stats.distribution[n] || 0);
+      const maxCount = Math.max(1, ...counts);
+
+      for (let attempt = 1; attempt <= ROWS; attempt++) {
+        const count = stats.distribution[attempt] || 0;
+        const pct = Math.max(7, Math.round((count / maxCount) * 100));
+
+        const row = document.createElement("div");
+        row.className = "dist-row";
+
+        const num = document.createElement("div");
+        num.className = "dist-guess-num";
+        num.textContent = attempt;
+
+        const track = document.createElement("div");
+        track.className = "dist-bar-track";
+
+        const bar = document.createElement("div");
+        bar.className = "dist-bar";
+        if (gameState.status === "WON" && stats.lastWinRow === attempt) {
+          bar.classList.add("highlight");
+        }
+        bar.style.width = count > 0 ? `${pct}%` : "24px";
+        bar.textContent = count;
+
+        track.appendChild(bar);
+        row.appendChild(num);
+        row.appendChild(track);
+        chartEl.appendChild(row);
+      }
+    }
+
+    function shareResults() {
+      const scoreText = gameState.status === "WON"
+        ? `${gameState.guesses.length}/${ROWS}`
+        : gameState.status === "LOST"
+          ? `X/${ROWS}`
+          : `${gameState.guesses.length}/${ROWS}*`;
+
+      const correctSquare = settings.highContrast ? "🟧" : "🟩";
+      const presentSquare = settings.highContrast ? "🟦" : "🟨";
+      const absentSquare = settings.darkTheme ? "⬛" : "⬜";
+
+      const gridLines = gameState.evaluations.map(row =>
+        row.map(state => {
+          if (state === "correct") return correctSquare;
+          if (state === "present") return presentSquare;
+          return absentSquare;
+        }).join("")
+      );
+
+      const sharePayload = [
+        `ComfyWord #${gameState.gameNumber} ${scoreText}`,
+        "",
+        ...gridLines
+      ].join("\n");
+
+      copyTextToClipboard(sharePayload);
+    }
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Copied results to clipboard");
+          return;
+        } catch (err) { /* fall through to legacy copy */ }
+      }
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.setAttribute("readonly", "");
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      textArea.style.top = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+      document.body.removeChild(textArea);
+      showToast(copied ? "Copied results to clipboard" : "Unable to copy results");
+    }
+
+    /**
+     * ============================================================================
+     * 10. TOASTS & MODALS
+     * ============================================================================
+     */
+    function showToast(message, duration = 1600, persistent = false) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      if (persistent) {
+        toast.dataset.persistent = "true";
+      }
+      toast.textContent = message;
+      container.prepend(toast);
+
+      if (!persistent && duration > 0) {
+        setTimeout(() => {
+          toast.classList.add("fade-out");
+          setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 260);
+        }, duration);
+      }
+    }
+
+    function clearPersistentToasts() {
+      const container = document.getElementById("toast-container");
+      container.querySelectorAll('[data-persistent="true"]').forEach(el => el.remove());
+    }
+
+    let lastFocusedElement = null;
+
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        lastFocusedElement = document.activeElement;
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        const focusTarget = modal.querySelector(".modal-close, button, input");
+        if (focusTarget) focusTarget.focus();
+      }
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal && modal.classList.contains("open")) {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        if (lastFocusedElement && document.contains(lastFocusedElement)) lastFocusedElement.focus();
+      }
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll(".modal-overlay.open").forEach(m => closeModal(m.id));
+    }
+
+    function isAnyModalOpen() {
+      return Boolean(document.querySelector(".modal-overlay.open"));
+    }
+
+    function openStatsModal() {
+      renderStatsModal();
+      openModal("modal-stats");
+    }
+
+    /**
+     * ============================================================================
+     * 11. EVENT LISTENERS (PHYSICAL KEYBOARD & UI CONTROLS)
+     * ============================================================================
+     */
+    function setupEventListeners() {
+      // Physical keyboard listener
+      window.addEventListener("keydown", e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.repeat) return;
+
+        if (e.key === "Escape") {
+          if (isAnyModalOpen()) {
+            closeAllModals();
+          }
+          return;
+        }
+
+        if (isAnyModalOpen()) {
+          if (e.key === "Tab") {
+            const modal = document.querySelector(".modal-overlay.open");
+            const focusable = Array.from(modal.querySelectorAll("button, input, [href]")).filter(el => !el.disabled && el.offsetParent !== null);
+            if (focusable.length) {
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+              else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+          }
+          return;
+        }
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          flashVirtualKey("ENTER");
+          handleInput("ENTER");
+        } else if (e.key === "Backspace" || e.key === "Delete") {
+          e.preventDefault();
+          flashVirtualKey("BACKSPACE");
+          handleInput("BACKSPACE");
+        } else if (/^[a-zA-Z]$/.test(e.key)) {
+          const upper = e.key.toUpperCase();
+          flashVirtualKey(upper);
+          handleInput(upper);
+        }
+      });
+
+      // Header buttons
+      document.getElementById("btn-help").addEventListener("click", () => {
+        openModal("modal-help");
+      });
+
+      document.getElementById("btn-new-game").addEventListener("click", () => {
+        if (isAnimating) return;
+        startNewGame(true);
+        showToast("New word ready!");
+      });
+
+      document.getElementById("btn-stats").addEventListener("click", () => {
+        openStatsModal();
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        settings.darkTheme = !settings.darkTheme;
+        applyThemeAndContrast();
+        saveSettings();
+      });
+
+      document.getElementById("btn-settings").addEventListener("click", () => {
+        openModal("modal-settings");
+      });
+
+      // Modal close buttons & backdrop clicks
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          closeModal(btn.dataset.close);
+        });
+      });
+
+      document.querySelectorAll(".modal-overlay").forEach(overlay => {
+        overlay.addEventListener("click", e => {
+          if (e.target === overlay) {
+            closeModal(overlay.id);
+          }
+        });
+      });
+
+      // Statistics modal actions
+      document.getElementById("btn-share").addEventListener("click", shareResults);
+      document.getElementById("btn-next-word").addEventListener("click", () => {
+        closeModal("modal-stats");
+        startNewGame(true);
+      });
+
+      // Settings switches
+      document.getElementById("toggle-dark-theme").addEventListener("change", e => {
+        settings.darkTheme = e.target.checked;
+        applyThemeAndContrast();
+        saveSettings();
+      });
+
+      document.getElementById("toggle-high-contrast").addEventListener("change", e => {
+        settings.highContrast = e.target.checked;
+        applyThemeAndContrast();
+        saveSettings();
+      });
+
+      document.getElementById("toggle-hard-mode").addEventListener("change", e => {
+        const enable = e.target.checked;
+        if (enable && gameState.status === "IN_PROGRESS" && gameState.guesses.length > 0) {
+          e.target.checked = false;
+          showToast("Hard mode can only be enabled at the start of a round");
+          return;
+        }
+        settings.hardMode = enable;
+        saveSettings();
+      });
+
+      // Responsive board sizing
+      window.addEventListener("resize", resizeBoard);
+    }
+
+    function flashVirtualKey(keyLabel) {
+      const btn = keyEls[keyLabel];
+      if (!btn) return;
+      btn.classList.add("active-press");
+      setTimeout(() => btn.classList.remove("active-press"), 100);
+    }
+
+    /**
+     * ============================================================================
+     * 12. INITIALIZATION
+     * ============================================================================
+     */
+    function init() {
+      buildBoardDOM();
+      buildKeyboardDOM();
+      const restored = loadFromStorage();
+      applyThemeAndContrast();
+      setupEventListeners();
+      resizeBoard();
+
+      if (restored) {
+        if (gameState.status !== "IN_PROGRESS" && !gameState.recorded) {
+          gameState.recorded = true;
+          if (gameState.status === "WON") recordWin(gameState.guesses.length); else recordLoss();
+          saveGame();
+        }
+        renderFullBoardFromState();
+        if (gameState.status === "LOST") {
+          showToast(gameState.targetWord, 0, true);
+        }
+      } else {
+        startNewGame(false);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+<!-- comfy-update-check -->
+<script>
+(function () {
+  var CURRENT_VERSION = "1.3-public";
+  var REPO = "ComfyPlay";
+  var FALLBACK_URL = "https://github.com/TheComfyProject/" + REPO + "/releases/latest";
+  function showBanner(text, url, subtle) {
+    if (document.getElementById("comfy-update-banner")) return;
+    var bar = document.createElement("div");
+    bar.id = "comfy-update-banner";
+    bar.setAttribute("role", "status");
+    bar.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;max-width:min(92vw,420px);padding:" + (subtle ? "7px 10px" : "11px 14px") + ";border-radius:12px;background:" + (subtle ? "rgba(23,27,32,.95)" : "#171b20") + ";color:" + (subtle ? "#a7adb5" : "#e8e6e1") + ";border:1px solid #343c45;box-shadow:0 10px 34px rgba(0,0,0,.45);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:500;font-size:" + (subtle ? "12px" : "13px") + ";line-height:1.45;";
+    var msg = document.createElement("span");
+    msg.textContent = text;
+    bar.appendChild(msg);
+    if (url) {
+      var link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "View release";
+      link.style.cssText = "color:#c9a45c;font-weight:600;text-decoration:none;white-space:nowrap;";
+      bar.appendChild(link);
+    }
+    var close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "\u00d7";
+    close.setAttribute("aria-label", "Dismiss");
+    close.style.cssText = "appearance:none;border:0;background:transparent;color:inherit;font-size:16px;line-height:1;cursor:pointer;padding:2px 4px;opacity:.75;";
+    close.addEventListener("click", function () { bar.remove(); });
+    bar.appendChild(close);
+    document.body.appendChild(bar);
+  }
+  function check() {
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+    var opts = { cache: "no-store" };
+    if (controller) opts.signal = controller.signal;
+    fetch("https://raw.githubusercontent.com/TheComfyProject/" + REPO + "/main/version.json?t=" + Date.now(), opts)
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (timer) clearTimeout(timer);
+        if (!data || typeof data.version !== "string" || !data.version) throw new Error("invalid version.json");
+        if (data.version !== CURRENT_VERSION) {
+          var url = (typeof data.url === "string" && data.url.indexOf("https://github.com/TheComfyProject/") === 0) ? data.url : FALLBACK_URL;
+          var label = /^[0-9]/.test(data.version) ? "v" + data.version : data.version;
+          showBanner("Update available (" + label + ")", url, false);
+        }
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        showBanner("Could not check for updates", null, true);
+      });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(check, 800); });
+  } else {
+    setTimeout(check, 800);
+  }
+})();
+</script>
+</body>
+</html>
